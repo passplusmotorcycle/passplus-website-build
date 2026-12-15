@@ -5,7 +5,6 @@ export const pricing = {
   whatsappNumber: '85263662640',
   email: 'passplusmotorcyclehk@gmail.com',
   learnerLicence: 548,
-  roadTestForm: 510,
   agencyService: 100,
   corePackage: 4700,
   corePackageList: 5100,

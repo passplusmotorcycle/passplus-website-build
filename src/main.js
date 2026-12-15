@@ -272,8 +272,8 @@ function getEstimate(lang = getLang()) {
 
   const academyCost = stage === 'beginner' ? numberValue(form.elements.academy, 10000) : 0;
   const learnerCost = form.elements.learnerLicence.checked ? pricing.learnerLicence : 0;
-  const roadTestFormCost = form.elements.roadTestForm.checked ? pricing.roadTestForm : 0;
-  const agencyCost = form.elements.agencyService?.checked ? pricing.agencyService : 0;
+  const agencyLearnerCost = form.elements.agencyLearnerLicence?.checked ? pricing.agencyService : 0;
+  const agencyRoadTestCost = form.elements.agencyRoadTestBooking?.checked ? pricing.agencyService : 0;
 
   if (academyGroup) academyGroup.hidden = stage !== 'beginner';
   if (packageOptions) packageOptions.hidden = trainingMode !== 'package';
@@ -305,13 +305,20 @@ function getEstimate(lang = getLang()) {
   const rows = [];
   if (academyCost) rows.push([dict[lang].calculator.academyBreakdown, academyCost]);
   if (learnerCost) rows.push([dict[lang].calculator.learnerBreakdown, learnerCost]);
-  if (roadTestFormCost) rows.push([dict[lang].calculator.roadTestFormBreakdown, roadTestFormCost]);
-  if (agencyCost) rows.push([dict[lang].calculator.agencyBreakdown, agencyCost]);
+  if (agencyLearnerCost) rows.push([dict[lang].calculator.agencyLearnerLicenceBreakdown, agencyLearnerCost]);
+  if (agencyRoadTestCost) {
+    rows.push([dict[lang].calculator.agencyRoadTestBookingBreakdown, agencyRoadTestCost]);
+  }
   rows.push([trainingLabel, trainingCost]);
   if (upgradeCost) rows.push([dict[lang].calculator.upgradeBreakdown, upgradeCost]);
 
   const total =
-    academyCost + learnerCost + roadTestFormCost + agencyCost + trainingCost + upgradeCost;
+    academyCost +
+    learnerCost +
+    agencyLearnerCost +
+    agencyRoadTestCost +
+    trainingCost +
+    upgradeCost;
   const stageShort =
     stage === 'beginner'
       ? dict[lang].calculator.stageBeginnerShort
