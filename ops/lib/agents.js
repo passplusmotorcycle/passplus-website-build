@@ -170,7 +170,7 @@ export function createConfirmedLesson(data, input, actor = 'human-admin') {
   const conflicts = schedulingConflicts(data, lesson);
   if (conflicts.length) {
     throw new Error(
-      `時段衝突（${formatConflictResources(conflicts)}）。考試當日租車唔會阻住同日加導師堂；如果仍然衝突，多數係車輛喺嗰段時間已有其他課堂。`
+      `時段衝突（${formatConflictResources(conflicts)}）。考試當日車輛安排唔會阻住同日加導師堂；如果仍然衝突，多數係車輛喺嗰段時間已有其他課堂。`
     );
   }
 
@@ -487,7 +487,7 @@ export function rescheduleConfirmedLesson(data, lessonId, input) {
   const conflicts = schedulingConflicts(data, candidate, lesson.id);
   if (conflicts.length) {
     throw new Error(
-      `時段衝突（${formatConflictResources(conflicts)}）。考試當日租車唔會阻住同日加導師堂；如果仍然衝突，多數係車輛喺嗰段時間已有其他課堂。`
+      `時段衝突（${formatConflictResources(conflicts)}）。考試當日車輛安排唔會阻住同日加導師堂；如果仍然衝突，多數係車輛喺嗰段時間已有其他課堂。`
     );
   }
 

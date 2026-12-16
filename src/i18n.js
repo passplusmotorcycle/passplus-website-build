@@ -52,10 +52,10 @@ export const dict = {
           desc: '針對強制試後路試準備，一對一實戰指導。',
         },
         {
-          name: '租車自練',
+          name: '考試技巧練習',
           priceId: 'selfPractice',
           note: '',
-          desc: '租用訓練車輛，按自己節奏練習考場路線。',
+          desc: '學員自己操控電單車練習考場路線，導師在場觀察同糾正。',
         },
         {
           name: '模擬考試堂',
@@ -82,10 +82,10 @@ export const dict = {
           desc: '未開始強制試或路試前，免費解答考牌疑問。',
         },
         {
-          name: '租車考試費',
+          name: '考試當日車輛安排',
           priceId: 'examRental',
           note: '考試當日',
-          desc: '路試當日租用訓練車輛應考。',
+          desc: '考試當日安排車輛應考。',
         },
       ],
       venues: '主要訓練／考試場地：天光道、掃桿埔',
@@ -116,7 +116,7 @@ export const dict = {
       agencyRoadTestBookingNote: '可選。協助辦理丙部路試排期；唔包括運輸署本身費用。',
       trainingLabel: '2. 選擇 PassPlus 路試訓練方式',
       packageTitle: '核心套餐',
-      packageIncludes: '{instructor} 堂導師堂＋{self} 堂自練＋考試租車',
+      packageIncludes: '{instructor} 堂導師堂＋{self} 堂考試技巧練習＋考試當日車輛安排',
       customTitle: '按進度散買',
       customNote: '自由調整每類課堂數量',
       packagePriceLabel: '套餐價',
@@ -125,11 +125,11 @@ export const dict = {
       mockUpgradeNote: '每堂升級加 {upgrade}，最多可升級套餐內 {instructor} 堂導師堂。',
       instructorLessons: '一對一導師堂',
       instructorPrice: '每堂 110 分鐘 · {price}',
-      selfLessons: '租車自練',
+      selfLessons: '考試技巧練習',
       selfPrice: '每堂 110 分鐘 · {price}',
       mockLessons: '模擬考試堂',
       mockPrice: '每堂 110 分鐘 · {price}',
-      examRental: '考試當日租車',
+      examRental: '考試當日車輛安排',
       estimateLabel: '預計總費用',
       estimateCaption: '根據目前選項即時計算',
       stickyEstimate: '估算總額',
@@ -188,7 +188,7 @@ export const dict = {
       tdLink: '查看運輸署官方資料',
       tdNote: '流程資料參考運輸署公開資訊整理，如有更新請以官方為準。',
       whereWeHelp: 'PassPlus 主要協助階段',
-      whereWeHelpDesc: '強制試合格後的路試訓練、租車自練、模擬考試，以及有牌／外國執照道路進修。',
+      whereWeHelpDesc: '強制試合格後的路試訓練、考試技巧練習、模擬考試，以及有牌／外國執照道路進修。',
       steps: [
         {
           num: '01',
@@ -218,7 +218,7 @@ export const dict = {
         {
           num: '06',
           title: '路試訓練（PassPlus）',
-          desc: '針對天光道／掃桿埔考場路線練習：考試導師堂、租車自練或模擬考試堂。',
+          desc: '針對天光道／掃桿埔考場路線練習：考試導師堂、考試技巧練習或模擬考試堂。',
           highlight: true,
         },
         {
@@ -306,10 +306,10 @@ export const dict = {
           desc: 'Practical, one-to-one coaching to prepare you for Part C after passing the Mandatory Competence Test.',
         },
         {
-          name: 'Self-Practice Session',
+          name: 'Exam technique practice',
           priceId: 'selfPractice',
           note: '',
-          desc: 'Practise the test routes at your own pace using one of our training motorcycles.',
+          desc: 'The learner rides the motorcycle to practise the test route, with the instructor present to observe and correct.',
         },
         {
           name: 'Mock Road Test',
@@ -336,10 +336,10 @@ export const dict = {
           desc: 'Free guidance to help you understand the licensing process and choose your next step.',
         },
         {
-          name: 'Road Test Bike Rental',
+          name: 'Exam-day motorcycle arrangement',
           priceId: 'examRental',
           note: 'On the day of your road test',
-          desc: 'Use one of our suitable training motorcycles for your Part C road test.',
+          desc: 'Motorcycle arranged for your Part C road test.',
         },
       ],
       venues: 'Main training and test areas: Tin Kwong Road and So Kon Po',
@@ -374,7 +374,7 @@ export const dict = {
         'Optional. We help book and schedule the Part C road test; Transport Department fees are separate.',
       trainingLabel: '2. Choose your PassPlus road test training',
       packageTitle: 'Core Package',
-      packageIncludes: '{instructor} one-to-one lessons + {self} self-practice sessions + road test bike rental',
+      packageIncludes: '{instructor} one-to-one lessons + {self} exam technique practice sessions + exam-day motorcycle arrangement',
       customTitle: 'Pay as you progress',
       customNote: 'Choose the number of lessons you need',
       packagePriceLabel: 'Package Price',
@@ -383,11 +383,11 @@ export const dict = {
       mockUpgradeNote: 'Each upgrade costs an additional {upgrade}. You may upgrade up to all {instructor} instructor lessons in the package.',
       instructorLessons: 'One-to-one road test lessons',
       instructorPrice: '110 minutes per lesson · {price}',
-      selfLessons: 'Self-practice sessions',
+      selfLessons: 'Exam technique practice',
       selfPrice: '110 minutes per session · {price}',
       mockLessons: 'Mock road tests',
       mockPrice: '110 minutes per session · {price}',
-      examRental: 'Road test bike rental',
+      examRental: 'Exam-day motorcycle arrangement',
       estimateLabel: 'Estimated Total',
       estimateCaption: 'Based on your current selections',
       stickyEstimate: 'Estimated total',
@@ -449,7 +449,7 @@ export const dict = {
       tdNote: 'This summary is for general guidance and may change when the Transport Department updates its requirements.',
       whereWeHelp: 'How PassPlus can help',
       whereWeHelpDesc:
-        'After you pass the Mandatory Competence Test, we provide one-to-one road test lessons, self-practice sessions with a training motorcycle, mock road tests and refresher training.',
+        'After you pass the Mandatory Competence Test, we provide one-to-one road test lessons, exam technique practice, mock road tests and refresher training.',
       steps: [
         {
           num: '01',
@@ -479,7 +479,7 @@ export const dict = {
         {
           num: '06',
           title: 'Road-test training (PassPlus)',
-          desc: 'Prepare on the Tin Kwong Road or So Kon Po routes with one-to-one lessons, self-practice sessions or mock road tests.',
+          desc: 'Prepare on the Tin Kwong Road or So Kon Po routes with one-to-one lessons, exam technique practice or mock road tests.',
           highlight: true,
         },
         {
