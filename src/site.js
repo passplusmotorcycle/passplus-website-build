@@ -15,9 +15,9 @@ export const siteConfig = {
       titleZh: 'PassPlus Motorcycle HK｜香港電單車訓練｜一對一考試導師堂',
       titleEn: 'PassPlus Motorcycle HK | Motorcycle Training in Hong Kong',
       descriptionZh:
-        '香港一對一電單車訓練，粵語／英語／普通話授課。考試導師堂、租車自練、模擬試同考試當日租車，服務天光道同掃桿埔。',
+        '香港一對一電單車訓練，粵語／英語／普通話授課。考試導師堂、考試技巧練習、模擬試同考試當日車輛安排，服務天光道同掃桿埔。',
       descriptionEn:
-        'Patient one-to-one motorcycle training in Hong Kong in Cantonese, English and Mandarin. Road-test lessons, self-practice rental, mock tests and exam-day bike rental.',
+        'Patient one-to-one motorcycle training in Hong Kong in Cantonese, English and Mandarin. Road-test lessons, exam technique practice, mock tests and exam-day motorcycle arrangement.',
     },
     process: {
       titleZh: '香港電單車考牌流程｜PassPlus Motorcycle HK',

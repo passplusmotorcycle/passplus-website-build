@@ -21,8 +21,8 @@ export const lessonTypes = Object.freeze({
     durationMinutes: LESSON_DURATION_MINUTES,
   },
   self_practice: {
-    labelZh: '租車自練',
-    labelEn: 'Self-practice bike rental',
+    labelZh: '考試技巧練習',
+    labelEn: 'Exam technique practice',
     priceHkd: pricing.selfPractice,
     needsInstructor: false,
     needsVehicle: true,
@@ -45,8 +45,8 @@ export const lessonTypes = Object.freeze({
     durationMinutes: LESSON_DURATION_MINUTES,
   },
   exam_rental: {
-    labelZh: '考試當日租車',
-    labelEn: 'Exam-day bike rental',
+    labelZh: '考試當日車輛安排',
+    labelEn: 'Exam-day motorcycle arrangement',
     priceHkd: pricing.examRental,
     needsInstructor: false,
     needsVehicle: true,
@@ -72,7 +72,7 @@ export const lessonTypes = Object.freeze({
   },
   self_practice_250: {
     labelZh: '自堂 $250（內部）',
-    labelEn: 'Internal self-practice $250',
+    labelEn: 'Internal exam technique practice $250',
     priceHkd: 250,
     needsInstructor: false,
     needsVehicle: true,
