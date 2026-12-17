@@ -263,8 +263,13 @@ export const dict = {
       caption: '資料來源：運輸署《簽發學習駕駛執照所施加的條件》第4項。',
       download: '下載 PDF',
       explainTitle: '說明',
-      explain:
-        '以上時間是學習駕駛執照持有人可以在公共道路學習駕駛的時間，但並不是全部規則。有些道路因交通標誌或其他法律規定，禁止學習駕駛。這些路段可否讓學牌車輛駛入，並不只由時間決定。有些街道全日禁止學牌車輛駛入，包括圖上標示可以學習的時間。請以現場路牌為準。',
+      explain1:
+        '以上時間是學習駕駛執照持有人可以在香港公共道路學習駕駛的時間，電單車同樣適用。這些時間說明的是一天之中哪些時段可以學習，但並不是全部規則。',
+      explain2:
+        '有些道路因交通標誌或其他法律規定，禁止學習駕駛。在這些道路上，學牌車輛可否駛入，並不只由時間決定。即使當時是圖上標示可以學習的時段，只要該道路禁止學習駕駛，學牌車輛亦不得駛入。',
+      explain3:
+        '禁止學習駕駛的規定也不一定只限某個時段。有些街道全日禁止學牌車輛駛入，包括星期日及公眾假期。因此，看到可以學習的時間，不等於任何道路都可以進入。',
+      explain4: '實際情況請以現場路牌及最新規定為準。如有疑問，歡迎直接聯絡 PassPlus。',
       contactTitle: '如有疑問，歡迎直接聯絡 PassPlus',
       contactSupport: '查詢以 WhatsApp／電話為主，亦可使用電郵。',
     },
@@ -547,8 +552,14 @@ export const dict = {
         'Source: Transport Department, “Conditions Imposed with Issue of Learner’s Driving Licence”, condition 4.',
       download: 'Download PDF',
       explainTitle: 'Please note',
-      explain:
-        'The times above are when a learner may ride on public roads. They are not the whole rule. Some roads are closed to learner drivers by a traffic sign, or by other legal rules. On those roads, whether a learner may enter is not decided by the time alone. Some streets prohibit learner drivers at all times, including during the hours marked as allowed. Always follow the signs on the road.',
+      explain1:
+        'The times above are when holders of a learner’s driving licence may learn to drive on public roads in Hong Kong. The same times apply to motorcycles. These times show which periods of the day learning is allowed, but they are not the whole rule.',
+      explain2:
+        'Some roads are prohibited for learner drivers because of a traffic sign or other legal rules. On those roads, whether a learner vehicle may enter is not decided by the time alone. Even during a period marked on the chart as allowed for learning, a learner vehicle must not enter a road where learner driving is prohibited.',
+      explain3:
+        'A prohibition on learner driving is not necessarily limited to certain hours. Some streets prohibit learner vehicles at all times, including Sundays and public holidays. Therefore, seeing a time when learning is allowed does not mean any road may be entered.',
+      explain4:
+        'Please follow the signs on the road and the latest rules. If you have questions, you are welcome to contact PassPlus directly.',
       contactTitle: 'Questions? Contact PassPlus directly',
       contactSupport: 'WhatsApp and phone are the main ways to reach us. Email is also available.',
     },

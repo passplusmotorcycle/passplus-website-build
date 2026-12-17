@@ -1158,11 +1158,15 @@ html[data-lang='en'] [data-lang-only='zh'] {
 }
 
 .resource-explain p {
-  margin: 0;
+  margin: 0 0 1rem;
   max-width: 66ch;
   color: var(--navy-2);
   font-size: 1.08rem;
   line-height: 1.75;
+}
+
+.resource-explain p:last-of-type {
+  margin-bottom: 0;
 }
 
 .resource-contact {
