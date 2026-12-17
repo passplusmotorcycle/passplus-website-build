@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PassPlus Motorcycle HK — Learner riding hours</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&family=Sen:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { background: #fff; }
+  body { font-family: "Noto Sans", sans-serif; color: #1C1915; }
+
+  .page {
+    width: 210mm; height: 297mm;
+    padding: 9mm 14mm 7mm;
+    background: #F4F0E8;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2.5mm; }
+  .brand { font-family: Sen, "Noto Sans", sans-serif; font-weight: 700; font-size: 10pt; letter-spacing: 0.14em; text-transform: uppercase; color: #1F6B4A; }
+  .lang-tag { font-size: 9pt; font-weight: 700; color: #5A554C; letter-spacing: 0.06em; text-transform: uppercase; }
+  h1 { font-family: Sen, "Noto Sans", sans-serif; font-weight: 800; font-size: 24pt; line-height: 1.1; letter-spacing: -0.03em; color: #161411; }
+  .lead { margin-top: 1.8mm; font-size: 11pt; line-height: 1.35; color: #3F3B35; }
+
+  .legend { display: flex; gap: 7mm; margin: 4mm 0 3mm; align-items: center; }
+  .lg { display: flex; align-items: center; gap: 2.2mm; font-size: 10.5pt; font-weight: 800; }
+  .sw { width: 7mm; height: 4.2mm; border-radius: 2px; display: inline-block; }
+  .sw.no { background: #B8472F; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.28) 0 1.2mm, transparent 1.2mm 2.6mm); }
+  .sw.ok { background: #1F6B4A; }
+
+  .chart {
+    background: #FFFCF7; border: 1px solid #E4DDD0; border-radius: 10px;
+    padding: 4mm 5mm 4.5mm;
+  }
+  .LAB { width: 31mm; flex: 0 0 31mm; padding-right: 3.5mm; }
+  .axis-row { display: flex; margin-bottom: 1.4mm; }
+  .axis { position: relative; flex: 1; height: 9.5mm; }
+  .tick { position: absolute; top: 0; transform: translateX(-50%); text-align: center; white-space: nowrap; font-size: 7.6pt; font-weight: 800; color: #3F3B35; line-height: 1.15; }
+  .tick.first { transform: translateX(0); text-align: left; }
+  .tick.last { transform: translateX(-100%); text-align: right; }
+  .tick.alt { top: 4.3mm; }
+  .tick small { display: block; font-size: 6.6pt; font-weight: 700; color: #6B655C; }
+
+  .row { display: flex; align-items: stretch; margin-top: 4mm; }
+  .day { display: flex; flex-direction: column; justify-content: center; }
+  .day .d { font-family: Sen, "Noto Sans", sans-serif; font-weight: 800; font-size: 12pt; line-height: 1.15; color: #161411; }
+  .day .s { font-size: 8pt; color: #5A554C; margin-top: 0.6mm; line-height: 1.25; }
+  .bar { position: relative; flex: 1; height: 16mm; border-radius: 5px; overflow: hidden; display: flex; }
+  .seg { height: 100%; display: flex; align-items: center; justify-content: center; color: #FFFFFF; font-weight: 800; font-size: 8.6pt; text-align: center; line-height: 1.15; position: relative; }
+  .seg.no { background: #B8472F; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.22) 0 1.2mm, transparent 1.2mm 2.6mm); }
+  .seg.ok { background: #1F6B4A; }
+  .seg.night { border-right: 1.2px solid #FFFCF7; }
+  .seg.night.last { border-right: none; border-left: 1.2px solid #FFFCF7; }
+
+  .night-note {
+    margin-top: 3.5mm; display: flex; align-items: center; gap: 3.5mm;
+    background: #FBEDE8; border: 1px solid #E9C3B7; border-radius: 8px; padding: 2.6mm 4mm;
+    font-size: 10.5pt; line-height: 1.35;
+  }
+  .night-note .ico { flex: 0 0 auto; width: 8mm; height: 8mm; border-radius: 50%; background: #B8472F; color: #fff; display: flex; align-items: center; justify-content: center; }
+  .night-note strong { color: #8E3320; }
+
+  h2 { font-family: Sen, "Noto Sans", sans-serif; font-weight: 700; font-size: 13.5pt; color: #161411; margin: 6mm 0 3.5mm; }
+
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .card { background: #FFFCF7; border: 1px solid #E4DDD0; border-radius: 10px; padding: 3.4mm 4.2mm 3.6mm; }
+  .card.ok { box-shadow: inset 3.5px 0 0 #1F6B4A; }
+  .card.no { box-shadow: inset 3.5px 0 0 #B8472F; }
+  .card h3 { display: flex; align-items: center; gap: 2.2mm; font-size: 12pt; font-weight: 800; margin-bottom: 2.4mm; }
+  .dot { width: 4mm; height: 4mm; border-radius: 50%; display: inline-block; }
+  .dot.ok { background: #1F6B4A; }
+  .dot.no { background: #B8472F; }
+  .it { padding: 3mm 0; border-top: 1px solid #EEE7DB; }
+  .it:first-of-type { border-top: none; padding-top: 0; }
+  .it .k { font-weight: 800; font-size: 10pt; color: #1C1915; }
+  .it .v { font-size: 10pt; line-height: 1.35; color: #3F3B35; margin-top: 0.4mm; }
+  .card.ok .it .k { color: #1F6B4A; }
+  .card.no .it .k { color: #8E3320; }
+  .pill { display: inline-block; background: #D7EFE3; color: #1C1915; font-weight: 800; font-size: 10.2pt; padding: 0.5mm 1.8mm; border-radius: 4px; margin: 0.5mm 0.8mm 0.5mm 0; white-space: nowrap; }
+  .pill.r { background: #F6DDD5; }
+
+  .note { background: #1F6B4A; color: #F8F6F1; border-radius: 8px; padding: 3.4mm 4.5mm; font-size: 10.5pt; line-height: 1.45; margin-top: auto; }
+  .note span { font-weight: 800; }
+  .fine { margin-top: 2mm; font-size: 8.6pt; line-height: 1.4; color: #5A554C; }
+  .foot { margin-top: 2mm; padding-top: 1.8mm; border-top: 1px solid #E4DDD0; display: flex; justify-content: space-between; font-size: 8.6pt; color: #5A554C; }
+</style>
+</head>
+<body>
+  <div class="page">
+    <div class="top">
+      <div class="brand">PassPlus Motorcycle HK</div>
+      <div class="lang-tag">English</div>
+    </div>
+
+    <h1>Learner riding hours</h1>
+    <p class="lead">When a learner with a learner’s licence can and cannot ride on public roads in Hong Kong. These rules apply to motorcycles too.</p>
+
+    <div class="legend">
+      <div class="lg"><span class="sw ok"></span>Learning allowed</div>
+      <div class="lg"><span class="sw no"></span>No learning (prohibited)</div>
+      <div class="lg" style="font-weight:600;color:#5A554C;">One full day, 12:00 AM to 12:00 AM</div>
+    </div>
+
+    <div class="chart">
+      <div class="axis-row">
+        <div class="LAB"></div>
+        <div class="axis">
+          <div class="tick first" style="left:0%">12:00<small>AM</small></div>
+          <div class="tick" style="left:25%">6:00<small>AM</small></div>
+          <div class="tick alt" style="left:31.25%">7:30<small>AM</small></div>
+          <div class="tick" style="left:39.583%">9:30<small>AM</small></div>
+          <div class="tick" style="left:50%">12:00<small>PM</small></div>
+          <div class="tick" style="left:68.75%">4:30<small>PM</small></div>
+          <div class="tick alt" style="left:81.25%">7:30<small>PM</small></div>
+          <div class="tick" style="left:97.917%">11:30<small>PM</small></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="LAB day"><div class="d">Monday to Friday</div><div class="s">Weekdays</div></div>
+        <div class="bar">
+          <div class="seg no night" style="width:25%">No learning</div>
+          <div class="seg ok" style="width:6.25%"></div>
+          <div class="seg no" style="width:8.333%"></div>
+          <div class="seg ok" style="width:29.167%">Learning allowed</div>
+          <div class="seg no" style="width:12.5%">No</div>
+          <div class="seg ok" style="width:16.667%">Allowed</div>
+          <div class="seg no night last" style="width:2.083%"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="LAB day"><div class="d">Saturday</div></div>
+        <div class="bar">
+          <div class="seg no night" style="width:25%">No learning</div>
+          <div class="seg ok" style="width:6.25%"></div>
+          <div class="seg no" style="width:8.333%"></div>
+          <div class="seg ok" style="width:58.333%">Learning allowed</div>
+          <div class="seg no night last" style="width:2.083%"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="LAB day"><div class="d">Sunday &amp; public holidays</div></div>
+        <div class="bar">
+          <div class="seg no night" style="width:25%">No learning</div>
+          <div class="seg ok" style="width:72.917%">Learning allowed</div>
+          <div class="seg no night last" style="width:2.083%"></div>
+        </div>
+      </div>
+
+      <div class="night-note">
+        <div class="ico"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z" fill="#FFFFFF"/></svg></div>
+        <div><strong>Every night, 11:30 PM to 6:00 AM the next morning: no learning.</strong> This applies every day, including Saturdays, Sundays and public holidays.</div>
+      </div>
+    </div>
+
+    <h2>Times in detail</h2>
+    <div class="cards">
+      <div class="card ok">
+        <h3><span class="dot ok"></span>Learning allowed</h3>
+        <div class="it">
+          <div class="k">Monday to Friday</div>
+          <div class="v"><span class="pill">6:00 AM – 7:30 AM</span><span class="pill">9:30 AM – 4:30 PM</span><span class="pill">7:30 PM – 11:30 PM</span></div>
+        </div>
+        <div class="it">
+          <div class="k">Saturday</div>
+          <div class="v"><span class="pill">6:00 AM – 7:30 AM</span><span class="pill">9:30 AM – 11:30 PM</span></div>
+        </div>
+        <div class="it">
+          <div class="k">Sunday &amp; public holidays</div>
+          <div class="v"><span class="pill">6:00 AM – 11:30 PM</span></div>
+        </div>
+      </div>
+      <div class="card no">
+        <h3><span class="dot no"></span>No learning</h3>
+        <div class="it">
+          <div class="k">Every day, including Sundays &amp; public holidays</div>
+          <div class="v"><span class="pill r">11:30 PM – 6:00 AM next morning</span></div>
+        </div>
+        <div class="it">
+          <div class="k">Monday to Friday</div>
+          <div class="v"><span class="pill r">7:30 AM – 9:30 AM</span><span class="pill r">4:30 PM – 7:30 PM</span></div>
+        </div>
+        <div class="it">
+          <div class="k">Saturday</div>
+          <div class="v"><span class="pill r">7:30 AM – 9:30 AM</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note"><span>Also remember: </span>learners cannot ride on roads where a traffic sign prohibits learner drivers, even during the allowed hours.</div>
+    <p class="fine">Source: Transport Department, “Conditions Imposed with Issue of Learner’s Driving Licence”, condition 4. td.gov.hk</p>
+    <div class="foot">
+      <div>WhatsApp / phone: 6366 2640 · passplusmotorcyclehk.com</div>
+      <div>PassPlus Motorcycle HK</div>
+    </div>
+  </div>
+</body>
+</html>

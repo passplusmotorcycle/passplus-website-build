@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>PassPlus Motorcycle HK — 學禁時間</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Sen:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { background: #fff; }
+  body { font-family: "Noto Sans TC", sans-serif; color: #1C1915; }
+
+  .page {
+    width: 210mm; height: 297mm;
+    padding: 9mm 14mm 7mm;
+    background: #F4F0E8;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2.5mm; }
+  .brand { font-family: Sen, "Noto Sans TC", sans-serif; font-weight: 700; font-size: 10pt; letter-spacing: 0.14em; text-transform: uppercase; color: #1F6B4A; }
+  .lang-tag { font-size: 9pt; font-weight: 700; color: #5A554C; letter-spacing: 0.12em; }
+  h1 { font-family: "Noto Sans TC", Sen, sans-serif; font-weight: 900; font-size: 24pt; line-height: 1.1; letter-spacing: -0.03em; color: #161411; }
+  .lead { margin-top: 1.8mm; font-size: 11pt; line-height: 1.35; color: #3F3B35; }
+
+  .legend { display: flex; gap: 7mm; margin: 4mm 0 3mm; align-items: center; }
+  .lg { display: flex; align-items: center; gap: 2.2mm; font-size: 10.5pt; font-weight: 800; }
+  .sw { width: 7mm; height: 4.2mm; border-radius: 2px; display: inline-block; }
+  .sw.no { background: #B8472F; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.28) 0 1.2mm, transparent 1.2mm 2.6mm); }
+  .sw.ok { background: #1F6B4A; }
+
+  .chart {
+    background: #FFFCF7; border: 1px solid #E4DDD0; border-radius: 10px;
+    padding: 4mm 5mm 4.5mm;
+  }
+  .LAB { width: 31mm; flex: 0 0 31mm; padding-right: 3.5mm; }
+  .axis-row { display: flex; margin-bottom: 1.4mm; }
+  .axis { position: relative; flex: 1; height: 9.5mm; }
+  .tick { position: absolute; top: 0; transform: translateX(-50%); text-align: center; white-space: nowrap; font-size: 7.6pt; font-weight: 800; color: #3F3B35; line-height: 1.15; }
+  .tick.first { transform: translateX(0); text-align: left; }
+  .tick.last { transform: translateX(-100%); text-align: right; }
+  .tick.alt { top: 4.3mm; }
+  .tick small { display: block; font-size: 6.6pt; font-weight: 700; color: #6B655C; }
+
+  .row { display: flex; align-items: stretch; margin-top: 4mm; }
+  .day { display: flex; flex-direction: column; justify-content: center; }
+  .day .d { font-family: "Noto Sans TC", Sen, sans-serif; font-weight: 800; font-size: 12pt; line-height: 1.15; color: #161411; }
+  .day .s { font-size: 8pt; color: #5A554C; margin-top: 0.6mm; line-height: 1.25; }
+  .bar { position: relative; flex: 1; height: 16mm; border-radius: 5px; overflow: hidden; display: flex; }
+  .seg { height: 100%; display: flex; align-items: center; justify-content: center; color: #FFFFFF; font-weight: 800; font-size: 8.6pt; text-align: center; line-height: 1.15; position: relative; }
+  .seg.no { background: #B8472F; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.22) 0 1.2mm, transparent 1.2mm 2.6mm); }
+  .seg.ok { background: #1F6B4A; }
+  .seg.night { border-right: 1.2px solid #FFFCF7; }
+  .seg.night.last { border-right: none; border-left: 1.2px solid #FFFCF7; }
+
+  .night-note {
+    margin-top: 3.5mm; display: flex; align-items: center; gap: 3.5mm;
+    background: #FBEDE8; border: 1px solid #E9C3B7; border-radius: 8px; padding: 2.6mm 4mm;
+    font-size: 10.5pt; line-height: 1.35;
+  }
+  .night-note .ico { flex: 0 0 auto; width: 8mm; height: 8mm; border-radius: 50%; background: #B8472F; color: #fff; display: flex; align-items: center; justify-content: center; }
+  .night-note strong { color: #8E3320; }
+
+  h2 { font-family: "Noto Sans TC", Sen, sans-serif; font-weight: 700; font-size: 13.5pt; color: #161411; margin: 6mm 0 3.5mm; }
+
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .card { background: #FFFCF7; border: 1px solid #E4DDD0; border-radius: 10px; padding: 3.4mm 4.2mm 3.6mm; }
+  .card.ok { box-shadow: inset 3.5px 0 0 #1F6B4A; }
+  .card.no { box-shadow: inset 3.5px 0 0 #B8472F; }
+  .card h3 { display: flex; align-items: center; gap: 2.2mm; font-size: 12pt; font-weight: 800; margin-bottom: 2.4mm; }
+  .dot { width: 4mm; height: 4mm; border-radius: 50%; display: inline-block; }
+  .dot.ok { background: #1F6B4A; }
+  .dot.no { background: #B8472F; }
+  .it { padding: 3mm 0; border-top: 1px solid #EEE7DB; }
+  .it:first-of-type { border-top: none; padding-top: 0; }
+  .it .k { font-weight: 800; font-size: 10pt; color: #1C1915; }
+  .it .v { font-size: 10pt; line-height: 1.35; color: #3F3B35; margin-top: 0.4mm; }
+  .card.ok .it .k { color: #1F6B4A; }
+  .card.no .it .k { color: #8E3320; }
+  .pill { display: inline-block; background: #D7EFE3; color: #1C1915; font-weight: 800; font-size: 10.2pt; padding: 0.5mm 1.8mm; border-radius: 4px; margin: 0.5mm 0.8mm 0.5mm 0; white-space: nowrap; }
+  .pill.r { background: #F6DDD5; }
+
+  .note { background: #1F6B4A; color: #F8F6F1; border-radius: 8px; padding: 3.4mm 4.5mm; font-size: 10.5pt; line-height: 1.45; margin-top: auto; }
+  .note span { font-weight: 800; }
+  .fine { margin-top: 2mm; font-size: 8.6pt; line-height: 1.4; color: #5A554C; }
+  .foot { margin-top: 2mm; padding-top: 1.8mm; border-top: 1px solid #E4DDD0; display: flex; justify-content: space-between; font-size: 8.6pt; color: #5A554C; }
+</style>
+</head>
+<body>
+  <div class="page">
+    <div class="top">
+      <div class="brand">PassPlus Motorcycle HK</div>
+      <div class="lang-tag">中文</div>
+    </div>
+
+    <h1>學禁時間</h1>
+    <p class="lead">持有學習駕駛執照人士在香港公共道路上可以及不可學習駕駛的時間。此規則同樣適用於電單車。</p>
+
+    <div class="legend">
+      <div class="lg"><span class="sw ok"></span>可以學習</div>
+      <div class="lg"><span class="sw no"></span>禁學（禁止學習）</div>
+      <div class="lg" style="font-weight:600;color:#5A554C;">全日，上午12:00至上午12:00</div>
+    </div>
+
+    <div class="chart">
+      <div class="axis-row">
+        <div class="LAB"></div>
+        <div class="axis">
+          <div class="tick first" style="left:0%">12:00<small>上午</small></div>
+          <div class="tick" style="left:25%">6:00<small>上午</small></div>
+          <div class="tick alt" style="left:31.25%">7:30<small>上午</small></div>
+          <div class="tick" style="left:39.583%">9:30<small>上午</small></div>
+          <div class="tick" style="left:50%">12:00<small>下午</small></div>
+          <div class="tick" style="left:68.75%">4:30<small>下午</small></div>
+          <div class="tick alt" style="left:81.25%">7:30<small>晚上</small></div>
+          <div class="tick" style="left:97.917%">11:30<small>晚上</small></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="LAB day"><div class="d">星期一至五</div><div class="s">平日</div></div>
+        <div class="bar">
+          <div class="seg no night" style="width:25%">禁學</div>
+          <div class="seg ok" style="width:6.25%"></div>
+          <div class="seg no" style="width:8.333%"></div>
+          <div class="seg ok" style="width:29.167%">可以學習</div>
+          <div class="seg no" style="width:12.5%">禁學</div>
+          <div class="seg ok" style="width:16.667%">可學</div>
+          <div class="seg no night last" style="width:2.083%"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="LAB day"><div class="d">星期六</div></div>
+        <div class="bar">
+          <div class="seg no night" style="width:25%">禁學</div>
+          <div class="seg ok" style="width:6.25%"></div>
+          <div class="seg no" style="width:8.333%"></div>
+          <div class="seg ok" style="width:58.333%">可以學習</div>
+          <div class="seg no night last" style="width:2.083%"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="LAB day"><div class="d">星期日及</div><div class="s">公眾假期</div></div>
+        <div class="bar">
+          <div class="seg no night" style="width:25%">禁學</div>
+          <div class="seg ok" style="width:72.917%">可以學習</div>
+          <div class="seg no night last" style="width:2.083%"></div>
+        </div>
+      </div>
+
+      <div class="night-note">
+        <div class="ico"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z" fill="#FFFFFF"/></svg></div>
+        <div><strong>每日晚上11:30至翌日上午6:00：禁學。</strong>適用於每日，包括星期六、星期日及公眾假期。</div>
+      </div>
+    </div>
+
+    <h2>詳細時間</h2>
+    <div class="cards">
+      <div class="card ok">
+        <h3><span class="dot ok"></span>可以學習</h3>
+        <div class="it">
+          <div class="k">星期一至五</div>
+          <div class="v"><span class="pill">上午6:00–上午7:30</span><span class="pill">上午9:30–下午4:30</span><span class="pill">晚上7:30–晚上11:30</span></div>
+        </div>
+        <div class="it">
+          <div class="k">星期六</div>
+          <div class="v"><span class="pill">上午6:00–上午7:30</span><span class="pill">上午9:30–晚上11:30</span></div>
+        </div>
+        <div class="it">
+          <div class="k">星期日及公眾假期</div>
+          <div class="v"><span class="pill">上午6:00–晚上11:30</span></div>
+        </div>
+      </div>
+      <div class="card no">
+        <h3><span class="dot no"></span>禁止學習</h3>
+        <div class="it">
+          <div class="k">每日，包括星期日及公眾假期</div>
+          <div class="v"><span class="pill r">晚上11:30–翌日上午6:00</span></div>
+        </div>
+        <div class="it">
+          <div class="k">星期一至五</div>
+          <div class="v"><span class="pill r">上午7:30–上午9:30</span><span class="pill r">下午4:30–晚上7:30</span></div>
+        </div>
+        <div class="it">
+          <div class="k">星期六</div>
+          <div class="v"><span class="pill r">上午7:30–上午9:30</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note"><span>另請注意：</span>即使在可以學習的時段，凡設有禁止學習駕駛標誌的道路，學牌持有人亦不得駛入。</div>
+    <p class="fine">資料來源：運輸署《簽發學習駕駛執照所施加的條件》第4項。td.gov.hk</p>
+    <div class="foot">
+      <div>WhatsApp／電話：6366 2640 · passplusmotorcyclehk.com</div>
+      <div>PassPlus Motorcycle HK</div>
+    </div>
+  </div>
+</body>
+</html>

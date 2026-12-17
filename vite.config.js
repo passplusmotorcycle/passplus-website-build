@@ -9,6 +9,8 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         process: resolve(import.meta.dirname, 'process.html'),
+        resources: resolve(import.meta.dirname, 'resources.html'),
+        learnerHours: resolve(import.meta.dirname, 'learner-riding-hours.html'),
       },
     },
   },
