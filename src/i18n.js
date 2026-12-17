@@ -7,6 +7,7 @@ export const dict = {
       calculator: '費用計算器',
       why: '為什麼選我們',
       process: '考牌流程',
+      resources: '學車資源',
       audience: '適合對象',
       contact: '聯絡我們',
     },
@@ -248,6 +249,25 @@ export const dict = {
         },
       ],
     },
+    resourcesIndex: {
+      title: '學車資源',
+      support: '公開資料，方便查詢學車時的常見規則。內容只說明原則，實際情況請以現場路牌及最新法例為準。',
+      hoursTitle: '學禁時間',
+      hoursDesc: '持有學習駕駛執照人士在香港公共道路上可以及不可學習駕駛的時間。',
+      hoursCta: '查看學禁時間',
+    },
+    resourceHours: {
+      title: '學禁時間',
+      support: '持有學習駕駛執照人士在香港公共道路上可以及不可學習駕駛的時間。此規則同樣適用於電單車。',
+      alt: '學禁時間資訊圖：香港學牌可在公共道路學習駕駛的時段',
+      caption: '資料來源：運輸署《簽發學習駕駛執照所施加的條件》第4項。',
+      download: '下載 PDF',
+      explainTitle: '說明',
+      explain:
+        '以上時間是學習駕駛執照持有人可以在公共道路學習駕駛的時間，但並不是全部規則。有些道路因交通標誌或其他法律規定，禁止學習駕駛。這些路段可否讓學牌車輛駛入，並不只由時間決定。有些街道全日禁止學牌車輛駛入，包括圖上標示可以學習的時間。請以現場路牌為準。',
+      contactTitle: '如有疑問，歡迎直接聯絡 PassPlus',
+      contactSupport: '查詢以 WhatsApp／電話為主，亦可使用電郵。',
+    },
     footer: {
       rights: 'PassPlus Motorcycle HK. All rights reserved.',
       disclaimer: '考牌流程說明僅供參考，一切以香港運輸署最新規定為準。',
@@ -261,6 +281,7 @@ export const dict = {
       calculator: 'Cost Calculator',
       why: 'Why Us',
       process: 'Licensing Guide',
+      resources: 'Resources',
       audience: 'Who We Help',
       contact: 'Contact',
     },
@@ -508,6 +529,28 @@ export const dict = {
           a: 'Our training focuses on the motorcycle road test routes around Tin Kwong Road and So Kon Po.',
         },
       ],
+    },
+    resourcesIndex: {
+      title: 'Resources',
+      support:
+        'Public guides to common learner riding rules. These pages explain the principle only. Always follow the signs on the road and the latest legal requirements.',
+      hoursTitle: 'Learner riding hours',
+      hoursDesc: 'When a learner with a learner’s licence may ride on public roads in Hong Kong.',
+      hoursCta: 'View learner riding hours',
+    },
+    resourceHours: {
+      title: 'Learner riding hours',
+      support:
+        "When a learner with a learner's licence can and cannot ride on public roads in Hong Kong. These rules apply to motorcycles too.",
+      alt: 'Infographic of learner riding hours on public roads in Hong Kong',
+      caption:
+        'Source: Transport Department, “Conditions Imposed with Issue of Learner’s Driving Licence”, condition 4.',
+      download: 'Download PDF',
+      explainTitle: 'Please note',
+      explain:
+        'The times above are when a learner may ride on public roads. They are not the whole rule. Some roads are closed to learner drivers by a traffic sign, or by other legal rules. On those roads, whether a learner may enter is not decided by the time alone. Some streets prohibit learner drivers at all times, including during the hours marked as allowed. Always follow the signs on the road.',
+      contactTitle: 'Questions? Contact PassPlus directly',
+      contactSupport: 'WhatsApp and phone are the main ways to reach us. Email is also available.',
     },
     footer: {
       rights: 'PassPlus Motorcycle HK. All rights reserved.',

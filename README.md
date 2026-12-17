@@ -10,6 +10,7 @@ Bilingual marketing site for **PassPlus Motorcycle training Service** (Hong Kong
 
 - Homepage with services, pricing, selling points, audience, and WhatsApp / phone contact
 - Dedicated **motorcycle licence process** visual page (aligned with Transport Department overview)
+- Public **Resources** section, including learner riding hours (Chinese / English infographics)
 - Traditional Chinese / English language toggle
 - Brand colours from the PassPlus logo (green + navy)
 

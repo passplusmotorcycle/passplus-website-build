@@ -27,5 +27,19 @@ export const siteConfig = {
       descriptionEn:
         'A clear step-by-step guide to the Hong Kong motorcycle licensing process, from compulsory test to road test, with PassPlus training support.',
     },
+    resources: {
+      titleZh: '學車資源｜PassPlus Motorcycle HK',
+      titleEn: 'Resources | PassPlus Motorcycle HK',
+      descriptionZh: '公開學車資料，包括香港學牌可在公共道路學習駕駛的學禁時間。',
+      descriptionEn: 'Public learner resources, including when a learner may ride on public roads in Hong Kong.',
+    },
+    learnerHours: {
+      titleZh: '學禁時間｜香港學牌可學習時段｜PassPlus Motorcycle HK',
+      titleEn: 'Learner riding hours | When learners may ride in Hong Kong | PassPlus Motorcycle HK',
+      descriptionZh:
+        '香港學習駕駛執照持有人可在公共道路學習駕駛的時間。時段並非全部規則，有些道路全日禁止學牌車輛駛入，請以現場路牌為準。',
+      descriptionEn:
+        'When a learner with a learner’s licence may ride on public roads in Hong Kong. Times are not the whole rule; some roads prohibit learner drivers at all times. Always follow the signs on the road.',
+    },
   },
 };

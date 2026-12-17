@@ -123,6 +123,10 @@ function applyI18n(lang) {
     btn.setAttribute('aria-label', d.menu);
   });
 
+  document.querySelectorAll('[data-lang-only]').forEach((el) => {
+    el.hidden = el.getAttribute('data-lang-only') !== lang;
+  });
+
   document.querySelectorAll('.skip-link').forEach((el) => {
     el.textContent = d.skip;
   });
@@ -134,6 +138,7 @@ function applyI18n(lang) {
   renderFaqs(lang);
   hydrateStaticPrices();
   renderCalculator(lang);
+  observeReveals();
 
   const td = document.querySelector('[data-td-link]');
   if (td) td.href = lang === 'zh' ? TD_ZH : TD_EN;
