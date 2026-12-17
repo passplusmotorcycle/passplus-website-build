@@ -261,8 +261,7 @@ export const dict = {
       support: '持有學習駕駛執照人士在香港公共道路上可以及不可學習駕駛的時間。此規則同樣適用於電單車。',
       alt: '學禁時間資訊圖：香港學牌可在公共道路學習駕駛的時段',
       caption: '資料來源：運輸署《簽發學習駕駛執照所施加的條件》第4項。',
-      download: '下載 PDF',
-      explainTitle: '說明',
+      explainTitle: '時間並非全部規則',
       explain1:
         '以上時間是學習駕駛執照持有人可以在香港公共道路學習駕駛的時間，電單車同樣適用。這些時間說明的是一天之中哪些時段可以學習，但並不是全部規則。',
       explain2:
@@ -550,8 +549,7 @@ export const dict = {
       alt: 'Infographic of learner riding hours on public roads in Hong Kong',
       caption:
         'Source: Transport Department, “Conditions Imposed with Issue of Learner’s Driving Licence”, condition 4.',
-      download: 'Download PDF',
-      explainTitle: 'Please note',
+      explainTitle: 'The times are not the whole rule',
       explain1:
         'The times above are when holders of a learner’s driving licence may learn to drive on public roads in Hong Kong. The same times apply to motorcycles. These times show which periods of the day learning is allowed, but they are not the whole rule.',
       explain2:

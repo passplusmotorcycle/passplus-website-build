@@ -1125,24 +1125,9 @@ html[data-lang='en'] [data-lang-only='zh'] {
 }
 
 .resource-caption {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem 1.25rem;
-  align-items: baseline;
   margin: 0.9rem 0 0;
   color: var(--muted);
   font-size: 0.92rem;
-}
-
-.resource-caption a {
-  color: var(--green-deep);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-}
-
-.resource-caption a:hover {
-  color: var(--green-btn-hover);
 }
 
 .resource-explain {

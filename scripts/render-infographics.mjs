@@ -1,8 +1,9 @@
 /**
- * Render the learner-hours infographic HTML to PDF and PNG.
+ * Render the learner-hours infographic HTML to PNG for the public site.
  * Requires Playwright and poppler-utils:
  *   npm install -D playwright && node scripts/render-infographics.mjs
- * Does not overwrite public/resources/learner-riding-hours-en.pdf (the published English sheet).
+ * Intermediate PDFs stay in the temp directory and are deleted. They are not
+ * written to public/resources.
  */
 import { chromium } from 'playwright';
 import { mkdir, rm } from 'node:fs/promises';
@@ -25,7 +26,8 @@ function run(cmd, args) {
   });
 }
 
-async function renderSheet(browser, { html, pdf, png }) {
+async function renderPng(browser, { html, png }) {
+  const pdf = join(tmpdir(), `passplus-infographic-${Date.now()}-${Math.random().toString(16).slice(2)}.pdf`);
   const page = await browser.newPage();
   await page.goto(pathToFileURL(html).href, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
@@ -38,7 +40,11 @@ async function renderSheet(browser, { html, pdf, png }) {
     margin: { top: '0', right: '0', bottom: '0', left: '0' },
   });
   await page.close();
-  await run('pdftoppm', ['-png', '-r', '200', '-singlefile', pdf, png.replace(/\.png$/, '')]);
+  try {
+    await run('pdftoppm', ['-png', '-r', '200', '-singlefile', pdf, png.replace(/\.png$/, '')]);
+  } finally {
+    await rm(pdf, { force: true });
+  }
 }
 
 const browser = await chromium.launch({
@@ -48,19 +54,15 @@ const browser = await chromium.launch({
 
 await mkdir(outDir, { recursive: true });
 
-const enPdfTmp = join(tmpdir(), 'learner-riding-hours-en.pdf');
-await renderSheet(browser, {
+await renderPng(browser, {
   html: resolve(root, 'infographics/learner-riding-hours-en.html'),
-  pdf: enPdfTmp,
   png: resolve(outDir, 'learner-riding-hours-en.png'),
 });
-await rm(enPdfTmp, { force: true });
 
-await renderSheet(browser, {
+await renderPng(browser, {
   html: resolve(root, 'infographics/learner-riding-hours-zh.html'),
-  pdf: resolve(outDir, 'learner-riding-hours-zh.pdf'),
   png: resolve(outDir, 'learner-riding-hours-zh.png'),
 });
 
 await browser.close();
-console.log('Rendered learner riding hours infographics.');
+console.log('Rendered learner riding hours infographic PNGs.');
