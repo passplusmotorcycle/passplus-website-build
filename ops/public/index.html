@@ -241,17 +241,51 @@
       </section>
 
       <section class="panel" data-panel="students">
-        <div class="section-heading"><h2>學員及營運資料</h2></div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>學員</th><th>WhatsApp</th><th>階段</th><th>已購／已用</th></tr>
-            </thead>
-            <tbody data-students></tbody>
-          </table>
+        <div data-student-list-view>
+          <div class="section-heading"><h2>學員及營運資料</h2></div>
+          <div class="student-list" data-students></div>
+          <h3>已建立課堂</h3>
+          <div class="stack" data-lessons></div>
         </div>
-        <h3>已建立課堂</h3>
-        <div class="stack" data-lessons></div>
+        <div data-student-edit-view hidden>
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">EDIT STUDENT</p>
+              <h2 data-student-edit-heading>編輯學員</h2>
+            </div>
+            <button type="button" class="secondary" data-student-edit-back>返回名單</button>
+          </div>
+          <form class="card student-edit-card" data-student-edit-form>
+            <input type="hidden" name="id" />
+            <label>姓名<input name="name" required autocomplete="name" /></label>
+            <label>WhatsApp<input name="whatsapp" required inputmode="tel" autocomplete="tel" /></label>
+            <label>
+              語言
+              <select name="preferredLanguage">
+                <option value="zh-Hant">繁體中文</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+            <label>
+              考牌階段
+              <select name="licensingStage">
+                <option value="beginner">完全新手</option>
+                <option value="passed_mct">已通過強制試</option>
+                <option value="learner">已有學牌</option>
+                <option value="part_c_booked">已排丙部</option>
+                <option value="licensed">已有牌照</option>
+              </select>
+            </label>
+            <div class="grid-two student-lesson-counts">
+              <label>已購課堂<input name="purchasedLessons" type="number" min="0" step="1" inputmode="numeric" required /></label>
+              <label>已用課堂<input name="usedLessons" type="number" min="0" step="1" inputmode="numeric" required /></label>
+            </div>
+            <div class="actions">
+              <button type="submit">儲存學員</button>
+              <button type="button" class="secondary" data-student-edit-cancel>取消</button>
+            </div>
+          </form>
+        </div>
       </section>
 
       <section class="panel" data-panel="brief">

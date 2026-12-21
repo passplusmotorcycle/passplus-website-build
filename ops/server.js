@@ -80,6 +80,43 @@ function publicStudent(student) {
   };
 }
 
+function parseNonNegativeInteger(value, field) {
+  if (typeof value === 'number' && Number.isInteger(value) && value >= 0) return value;
+  if (typeof value === 'string' && /^(0|[1-9]\d*)$/.test(value.trim())) {
+    return Number(value.trim());
+  }
+  throw new Error(`${field} must be a non-negative integer`);
+}
+
+function applyStudentUpdate(student, input) {
+  if (input.name !== undefined) {
+    const name = String(input.name).trim();
+    if (!name) throw new Error('Missing required fields: name');
+    student.name = name;
+  }
+  if (input.whatsapp !== undefined) {
+    const whatsapp = String(input.whatsapp).trim();
+    if (!whatsapp) throw new Error('Missing required fields: whatsapp');
+    student.whatsapp = whatsapp;
+  }
+  if (input.preferredLanguage !== undefined) {
+    assertEnum(input.preferredLanguage, ['zh-Hant', 'en'], 'preferredLanguage');
+    student.preferredLanguage = input.preferredLanguage;
+  }
+  if (input.licensingStage !== undefined) {
+    assertEnum(input.licensingStage, licensingStages, 'licensingStage');
+    student.licensingStage = input.licensingStage;
+  }
+  if (input.purchasedLessons !== undefined) {
+    student.purchasedLessons = parseNonNegativeInteger(input.purchasedLessons, 'purchasedLessons');
+  }
+  if (input.usedLessons !== undefined) {
+    student.usedLessons = parseNonNegativeInteger(input.usedLessons, 'usedLessons');
+  }
+  student.updatedAt = new Date().toISOString();
+  return student;
+}
+
 function routeId(pathname, pattern) {
   const match = pathname.match(pattern);
   return match ? decodeURIComponent(match[1]) : null;
@@ -193,6 +230,34 @@ export async function createOpsServer(options = {}) {
           return { entityType: 'student', entityId: student.id, value: publicStudent(student) };
         });
         return json(res, 201, value);
+      }
+
+      const studentId = routeId(pathname, /^\/api\/students\/([^/]+)$/);
+      if (studentId && req.method === 'GET') {
+        const student = store.find('students', studentId);
+        if (!student) throw new Error('Student not found');
+        return json(res, 200, student);
+      }
+      if (studentId && req.method === 'POST') {
+        const input = await body(req);
+        const value = await store.transact(actor(req), 'student.update', (data) => {
+          const student = data.students.find((item) => item.id === studentId);
+          if (!student) throw new Error('Student not found');
+          applyStudentUpdate(student, input);
+          return {
+            entityType: 'student',
+            entityId: student.id,
+            value: publicStudent(student),
+            metadata: {
+              fields: Object.keys(input).filter((field) =>
+                ['name', 'whatsapp', 'preferredLanguage', 'licensingStage', 'purchasedLessons', 'usedLessons'].includes(
+                  field
+                )
+              ),
+            },
+          };
+        });
+        return json(res, 200, value);
       }
 
       if (req.method === 'POST' && pathname === '/api/instructors') {
