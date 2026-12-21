@@ -576,15 +576,24 @@ export function hasLessonTypeSplit(student) {
   );
 }
 
+/** True only when Tony has marked 已買套餐. Counts never imply a package. */
+export function hasBoughtPackage(student) {
+  return student?.boughtPackage === true;
+}
+
 /**
- * Remaining 導師堂 / 考試技巧練習. Null per type when that type has no purchased
- * count. Both types are null when the split has not been entered.
+ * Remaining 導師堂 / 考試技巧練習. Null unless Tony marked 已買套餐 and that
+ * type has a purchased count. Filled type counts alone do not create remaining.
  */
 export function remainingLessonsByType(student) {
+  if (!hasBoughtPackage(student)) {
+    return { package: false, split: false, instructor: null, practice: null };
+  }
   if (!hasLessonTypeSplit(student)) {
-    return { split: false, instructor: null, practice: null };
+    return { package: true, split: false, instructor: null, practice: null };
   }
   return {
+    package: true,
     split: true,
     instructor: remainingForPurchased(student.purchasedInstructorLessons, student.usedInstructorLessons),
     practice: remainingForPurchased(student.purchasedPracticeLessons, student.usedPracticeLessons),

@@ -833,6 +833,10 @@ function remainingFromCounts(purchased, used) {
   return Math.max(0, purchasedCount - usedCount);
 }
 
+function hasBoughtPackage(student) {
+  return student?.boughtPackage === true || student?.hasBoughtPackage === true;
+}
+
 function hasLessonTypeSplit(student) {
   if (student?.hasLessonTypeSplit === true) return true;
   if (student?.hasLessonTypeSplit === false) return false;
@@ -851,6 +855,11 @@ function remainingTypeRow(label, remaining, purchased, used) {
 }
 
 function studentRemainingMarkup(student) {
+  if (!hasBoughtPackage(student)) {
+    return '<p class="student-package-flag is-no">未買套餐</p>';
+  }
+
+  const badge = '<p class="student-package-flag is-yes">已買套餐</p>';
   if (hasLessonTypeSplit(student)) {
     const instructorRemaining =
       student.remainingInstructorLessons === undefined
@@ -860,7 +869,7 @@ function studentRemainingMarkup(student) {
       student.remainingPracticeLessons === undefined
         ? remainingFromCounts(student.purchasedPracticeLessons, student.usedPracticeLessons)
         : student.remainingPracticeLessons;
-    return `${remainingTypeRow(
+    return `${badge}${remainingTypeRow(
       '導師堂',
       instructorRemaining,
       student.purchasedInstructorLessons,
@@ -873,16 +882,7 @@ function studentRemainingMarkup(student) {
     )}`;
   }
 
-  const combinedRemaining =
-    student.remainingLessons === undefined
-      ? remainingFromCounts(student.purchasedLessons, student.usedLessons)
-      : student.remainingLessons;
-  if (combinedRemaining == null) {
-    return '<p class="student-remaining is-empty">尚未分開導師堂／考試技巧練習</p><p class="student-counts">未有已購課堂，不顯示剩餘堂數</p>';
-  }
-  return `<p class="student-remaining is-empty">尚未分開導師堂／考試技巧練習</p>
-      <p class="student-remaining student-remaining-combined">合併剩餘 <strong>${combinedRemaining}</strong> 堂</p>
-      <p class="student-counts">合併已購 ${student.purchasedLessons ?? 0}／已用 ${student.usedLessons ?? 0}</p>`;
+  return `${badge}<p class="student-remaining is-empty">已買套餐，尚未分開導師堂／考試技巧練習</p>`;
 }
 
 function remainingPreviewText(label, remaining) {
@@ -924,6 +924,7 @@ async function openStudentEditor(studentId) {
   form.elements.whatsapp.value = student.whatsapp ?? '';
   form.elements.preferredLanguage.value = student.preferredLanguage === 'en' ? 'en' : 'zh-Hant';
   form.elements.licensingStage.value = student.licensingStage ?? 'beginner';
+  form.elements.boughtPackage.checked = student.boughtPackage === true;
   form.elements.purchasedInstructorLessons.value = student.purchasedInstructorLessons ?? '';
   form.elements.usedInstructorLessons.value = student.usedInstructorLessons ?? '';
   form.elements.purchasedPracticeLessons.value = student.purchasedPracticeLessons ?? '';
@@ -950,6 +951,7 @@ async function saveStudent(input) {
     whatsapp: input.whatsapp,
     preferredLanguage: input.preferredLanguage,
     licensingStage: input.licensingStage,
+    boughtPackage: $('[data-student-edit-form]')?.elements.boughtPackage?.checked === true,
     purchasedLessons: Number(input.purchasedLessons),
     usedLessons: Number(input.usedLessons),
   };
@@ -978,9 +980,10 @@ function setRemainingPreview(selector, text, isEmpty) {
 function updateStudentRemainingPreview() {
   const form = $('[data-student-edit-form]');
   if (!form) return;
+  const boughtPackage = form.elements.boughtPackage?.checked === true;
   const instructorPurchased = optionalFormCount(form.elements.purchasedInstructorLessons.value);
   const practicePurchased = optionalFormCount(form.elements.purchasedPracticeLessons.value);
-  const splitReady = instructorPurchased != null && practicePurchased != null;
+  const splitReady = boughtPackage && instructorPurchased != null && practicePurchased != null;
   const instructorRemaining = splitReady
     ? remainingFromCounts(instructorPurchased, optionalFormCount(form.elements.usedInstructorLessons.value) ?? 0)
     : null;
@@ -992,15 +995,18 @@ function updateStudentRemainingPreview() {
     form.elements.usedLessons.value
   );
 
-  if (!splitReady) {
+  if (!boughtPackage) {
+    setRemainingPreview('[data-instructor-remaining-preview]', '未買套餐，不顯示套餐剩餘堂數', true);
+    setRemainingPreview('[data-practice-remaining-preview]', '未買套餐，不顯示套餐剩餘堂數', true);
+  } else if (!splitReady) {
     setRemainingPreview(
       '[data-instructor-remaining-preview]',
-      '尚未分開導師堂／考試技巧練習',
+      '已買套餐，尚未分開導師堂／考試技巧練習',
       true
     );
     setRemainingPreview(
       '[data-practice-remaining-preview]',
-      '尚未分開導師堂／考試技巧練習',
+      '已買套餐，尚未分開導師堂／考試技巧練習',
       true
     );
   } else {
@@ -1034,6 +1040,7 @@ function bindStudentEditor() {
       notice(error.message, true);
     }
   });
+  form.elements.boughtPackage?.addEventListener('change', updateStudentRemainingPreview);
   [
     'purchasedInstructorLessons',
     'usedInstructorLessons',

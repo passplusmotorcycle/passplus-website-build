@@ -23,6 +23,7 @@ import {
   isDateKey,
   licensingStages,
   lessonTypes,
+  hasBoughtPackage,
   hasLessonTypeSplit,
   remainingLessons,
   remainingLessonsByType,
@@ -77,11 +78,14 @@ function actor(req) {
 
 function publicStudent(student) {
   const byType = remainingLessonsByType(student);
+  const boughtPackage = hasBoughtPackage(student);
   return {
     ...student,
     phone: student.phone ? `•••• ${student.phone.slice(-4)}` : '',
     whatsapp: student.whatsapp ? `•••• ${student.whatsapp.slice(-4)}` : '',
+    boughtPackage,
     remainingLessons: remainingLessons(student),
+    hasBoughtPackage: boughtPackage,
     hasLessonTypeSplit: hasLessonTypeSplit(student),
     remainingInstructorLessons: byType.instructor,
     remainingPracticeLessons: byType.practice,
@@ -93,6 +97,7 @@ const STUDENT_UPDATE_FIELDS = [
   'whatsapp',
   'preferredLanguage',
   'licensingStage',
+  'boughtPackage',
   'purchasedLessons',
   'usedLessons',
   'purchasedInstructorLessons',
@@ -111,6 +116,14 @@ function parseNonNegativeInteger(value, field) {
 
 function isCountProvided(value) {
   return value !== undefined && value !== null && String(value).trim() !== '';
+}
+
+function parseBoolean(value, field) {
+  if (value === true || value === 'true' || value === 'on' || value === '1') return true;
+  if (value === false || value === 'false' || value === 'off' || value === '0' || value === '') {
+    return false;
+  }
+  throw new Error(`${field} must be true or false`);
 }
 
 function applyLessonTypeCounts(student, input) {
@@ -161,6 +174,9 @@ function applyStudentUpdate(student, input) {
   }
   if (input.usedLessons !== undefined) {
     student.usedLessons = parseNonNegativeInteger(input.usedLessons, 'usedLessons');
+  }
+  if (input.boughtPackage !== undefined) {
+    student.boughtPackage = parseBoolean(input.boughtPackage, 'boughtPackage');
   }
   applyLessonTypeCounts(student, input);
   student.updatedAt = new Date().toISOString();
@@ -275,6 +291,7 @@ export async function createOpsServer(options = {}) {
           usedLessons: 0,
           attribution: {},
         });
+        delete student.boughtPackage;
         const value = await store.transact(actor(req), 'student.create', (data) => {
           data.students.push(student);
           return { entityType: 'student', entityId: student.id, value: publicStudent(student) };

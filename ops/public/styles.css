@@ -252,6 +252,42 @@ th, td { padding: 0.8rem; text-align: left; border-bottom: 1px solid var(--line)
 .student-remaining-combined strong,
 .student-card p.student-remaining-combined strong { font-size: 1.15rem; }
 .student-counts { font-size: 0.88rem; }
+.student-package-flag {
+  display: inline-block;
+  margin: 0.45rem 0 0;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+.student-card p.student-package-flag.is-yes {
+  color: var(--green);
+  background: var(--green-light);
+  font-size: 0.82rem;
+}
+.student-card p.student-package-flag.is-no {
+  color: var(--muted);
+  background: var(--paper);
+  font-size: 0.82rem;
+}
+.student-package-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0 0 0.75rem;
+  padding: 0.85rem 0.9rem;
+  background: var(--green-light);
+  border: 1px solid #86efac;
+  border-radius: 0.6rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.student-package-toggle input {
+  width: 1.35rem;
+  height: 1.35rem;
+  accent-color: var(--green);
+  flex: 0 0 auto;
+}
 .student-card [data-edit-student] { min-width: 5.5rem; min-height: 2.75rem; }
 .student-edit-card .actions { margin-top: 0.35rem; }
 .student-edit-card button { min-height: 2.75rem; }
@@ -591,6 +627,7 @@ th, td { padding: 0.8rem; text-align: left; border-bottom: 1px solid var(--line)
   [data-student-edit-view] .section-heading button {
     width: 100%;
   }
+  .student-package-toggle { min-height: 2.75rem; }
   .policy-badge { align-self: flex-start; }
   .today-date { align-self: flex-start; }
   .dated-alerts-actions { align-items: stretch; max-width: none; }

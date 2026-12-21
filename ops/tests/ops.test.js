@@ -26,6 +26,7 @@ import {
   noticesForLessons,
   noticesForLocation,
   operationalNotices,
+  hasBoughtPackage,
   hasLessonTypeSplit,
   remainingLessons,
   remainingLessonsByType,
@@ -796,14 +797,16 @@ test('remaining lessons is purchased minus used, and is omitted without a purcha
 test('combined purchased lessons are not treated as a type split', () => {
   const combinedOnly = { purchasedLessons: 7, usedLessons: 2 };
   assert.equal(hasLessonTypeSplit(combinedOnly), false);
+  assert.equal(hasBoughtPackage(combinedOnly), false);
   assert.deepEqual(remainingLessonsByType(combinedOnly), {
+    package: false,
     split: false,
     instructor: null,
     practice: null,
   });
   assert.equal(remainingLessons(combinedOnly), 5);
 
-  const split = {
+  const splitWithoutPackage = {
     purchasedInstructorLessons: 4,
     usedInstructorLessons: 1,
     purchasedPracticeLessons: 3,
@@ -811,18 +814,33 @@ test('combined purchased lessons are not treated as a type split', () => {
     purchasedLessons: 7,
     usedLessons: 2,
   };
-  assert.equal(hasLessonTypeSplit(split), true);
-  assert.deepEqual(remainingLessonsByType(split), {
+  assert.equal(hasLessonTypeSplit(splitWithoutPackage), true);
+  assert.equal(hasBoughtPackage(splitWithoutPackage), false);
+  assert.deepEqual(remainingLessonsByType(splitWithoutPackage), {
+    package: false,
+    split: false,
+    instructor: null,
+    practice: null,
+  });
+
+  const packageStudent = { ...splitWithoutPackage, boughtPackage: true };
+  assert.equal(hasBoughtPackage(packageStudent), true);
+  assert.deepEqual(remainingLessonsByType(packageStudent), {
+    package: true,
     split: true,
     instructor: 3,
     practice: 3,
   });
-  assert.equal(remainingLessonsByType({
-    purchasedInstructorLessons: 4,
-    usedInstructorLessons: 4,
-    purchasedPracticeLessons: 0,
-    usedPracticeLessons: 0,
-  }).practice, null);
+  assert.equal(
+    remainingLessonsByType({
+      boughtPackage: true,
+      purchasedInstructorLessons: 4,
+      usedInstructorLessons: 4,
+      purchasedPracticeLessons: 0,
+      usedPracticeLessons: 0,
+    }).practice,
+    null
+  );
 });
 
 test('bootstrap exposes remaining lessons for students with a purchased count', async (t) => {
@@ -856,11 +874,13 @@ test('bootstrap exposes remaining lessons for students with a purchased count', 
   assert.equal(payload.students[0].remainingInstructorLessons, null);
   assert.equal(payload.students[0].remainingPracticeLessons, null);
   assert.equal(payload.students[0].purchasedInstructorLessons, undefined);
+  assert.equal(payload.students[0].boughtPackage, false);
+  assert.equal(payload.students[0].hasBoughtPackage, false);
 
   const created = await fetch(`${base}/api/students`, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ name: '新學員', whatsapp: '85260009999' }),
+    body: JSON.stringify({ name: '新學員', whatsapp: '85260009999', boughtPackage: true }),
   });
   assert.equal(created.status, 201);
   const createdBody = await created.json();
@@ -868,6 +888,8 @@ test('bootstrap exposes remaining lessons for students with a purchased count', 
   assert.equal(createdBody.usedLessons, 0);
   assert.equal(createdBody.remainingLessons, null);
   assert.equal(createdBody.hasLessonTypeSplit, false);
+  assert.equal(createdBody.boughtPackage, false);
+  assert.equal(createdBody.hasBoughtPackage, false);
 });
 
 test('staff can record 導師堂 and 考試技巧練習 counts without splitting old combined totals', async (t) => {
@@ -890,6 +912,7 @@ test('staff can record 導師堂 and 考試技巧練習 counts without splitting
   assert.equal(before.usedLessons, 0);
   assert.equal(before.purchasedInstructorLessons, undefined);
   assert.equal(before.purchasedPracticeLessons, undefined);
+  assert.equal(before.boughtPackage, undefined);
 
   const oneTypeOnly = await fetch(`${base}/api/students/student-1`, {
     method: 'POST',
@@ -917,20 +940,36 @@ test('staff can record 導師堂 and 考試技巧練習 counts without splitting
   assert.equal(updatedBody.purchasedPracticeLessons, 3);
   assert.equal(updatedBody.usedPracticeLessons, 0);
   assert.equal(updatedBody.hasLessonTypeSplit, true);
-  assert.equal(updatedBody.remainingInstructorLessons, 3);
-  assert.equal(updatedBody.remainingPracticeLessons, 3);
+  assert.equal(updatedBody.boughtPackage, false);
+  assert.equal(updatedBody.remainingInstructorLessons, null);
+  assert.equal(updatedBody.remainingPracticeLessons, null);
+
+  const marked = await fetch(`${base}/api/students/student-1`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ boughtPackage: true }),
+  });
+  assert.equal(marked.status, 200);
+  const markedBody = await marked.json();
+  assert.equal(markedBody.boughtPackage, true);
+  assert.equal(markedBody.purchasedLessons, 4);
+  assert.equal(markedBody.usedLessons, 0);
+  assert.equal(markedBody.remainingInstructorLessons, 3);
+  assert.equal(markedBody.remainingPracticeLessons, 3);
 
   const persisted = store.find('students', 'student-1');
   assert.equal(persisted.purchasedLessons, 4);
   assert.equal(persisted.usedLessons, 0);
   assert.equal(persisted.purchasedInstructorLessons, 4);
   assert.equal(persisted.purchasedPracticeLessons, 3);
+  assert.equal(persisted.boughtPackage, true);
 });
 
 test('completing a lesson does not reduce remaining lessons', async (t) => {
   const { directory, store } = await fixture();
   await store.transact('test', 'student.update', (data) => {
     const student = data.students.find((item) => item.id === 'student-1');
+    student.boughtPackage = true;
     student.purchasedInstructorLessons = 4;
     student.usedInstructorLessons = 1;
     student.purchasedPracticeLessons = 3;
@@ -978,6 +1017,7 @@ test('completing a lesson does not reduce remaining lessons', async (t) => {
   assert.equal(student.usedPracticeLessons, 0);
   assert.equal(remainingLessons(student), 4);
   assert.deepEqual(remainingLessonsByType(student), {
+    package: true,
     split: true,
     instructor: 3,
     practice: 3,
@@ -1010,6 +1050,8 @@ test('OPS dashboard dated alerts block is collapsible on mobile', async (t) => {
   assert.match(html, /data-student-list-view/);
   assert.match(html, />\s*儲存學員\s*</);
   assert.match(html, /已購課堂/);
+  assert.match(html, />\s*已買套餐\s*</);
+  assert.match(html, /name="boughtPackage"/);
   assert.match(html, /導師堂/);
   assert.match(html, /考試技巧練習/);
   assert.match(html, /purchasedInstructorLessons/);
@@ -1028,7 +1070,9 @@ test('OPS dashboard dated alerts block is collapsible on mobile', async (t) => {
   assert.match(js, /'導師堂'/);
   assert.match(js, /'考試技巧練習'/);
   assert.match(js, /尚未分開導師堂／考試技巧練習/);
-  assert.match(js, /未有已購課堂，不顯示剩餘堂數/);
+  assert.match(js, /未買套餐/);
+  assert.match(js, /已買套餐/);
+  assert.match(js, /boughtPackage/);
   assert.doesNotMatch(js, /租車/);
   assert.doesNotMatch(js, /自練/);
   assert.match(css, /\.student-card/);
@@ -1036,6 +1080,7 @@ test('OPS dashboard dated alerts block is collapsible on mobile', async (t) => {
   assert.match(css, /\.student-remaining/);
   assert.match(css, /\.student-card p\.student-remaining/);
   assert.match(css, /\.student-type-fieldset/);
+  assert.match(css, /\.student-package-toggle/);
   assert.match(html, /STANDING ROUTE NOTICES/);
   assert.match(html, /不會自動發送/);
   assert.doesNotMatch(html, /src="\/src\//);
