@@ -524,6 +524,73 @@ export function assertEnum(value, allowed, field) {
   }
 }
 
+function asNonNegativeInteger(value) {
+  if (typeof value === 'number' && Number.isInteger(value) && value >= 0) return value;
+  if (typeof value === 'string' && /^(0|[1-9]\d*)$/.test(value.trim())) {
+    return Number(value.trim());
+  }
+  return null;
+}
+
+export const LESSON_COUNT_TYPES = Object.freeze([
+  {
+    id: 'instructor',
+    labelZh: '導師堂',
+    purchasedField: 'purchasedInstructorLessons',
+    usedField: 'usedInstructorLessons',
+    remainingField: 'remainingInstructorLessons',
+  },
+  {
+    id: 'practice',
+    labelZh: '考試技巧練習',
+    purchasedField: 'purchasedPracticeLessons',
+    usedField: 'usedPracticeLessons',
+    remainingField: 'remainingPracticeLessons',
+  },
+]);
+
+function remainingForPurchased(purchased, used) {
+  const purchasedCount = asNonNegativeInteger(purchased);
+  if (purchasedCount == null || purchasedCount === 0) return null;
+  const usedCount = asNonNegativeInteger(used) ?? 0;
+  return Math.max(0, purchasedCount - usedCount);
+}
+
+/**
+ * Combined remaining from the old purchasedLessons / usedLessons fields.
+ * Returns null when there is no combined purchased count so callers do not
+ * invent a remaining number. Completing a scheduled lesson does not change this.
+ */
+export function remainingLessons(student) {
+  return remainingForPurchased(student?.purchasedLessons, student?.usedLessons);
+}
+
+/**
+ * True only when Tony has entered purchased counts for both 導師堂 and
+ * 考試技巧練習. Old combined purchasedLessons is never treated as a type split.
+ */
+export function hasLessonTypeSplit(student) {
+  return (
+    asNonNegativeInteger(student?.purchasedInstructorLessons) != null &&
+    asNonNegativeInteger(student?.purchasedPracticeLessons) != null
+  );
+}
+
+/**
+ * Remaining 導師堂 / 考試技巧練習. Null per type when that type has no purchased
+ * count. Both types are null when the split has not been entered.
+ */
+export function remainingLessonsByType(student) {
+  if (!hasLessonTypeSplit(student)) {
+    return { split: false, instructor: null, practice: null };
+  }
+  return {
+    split: true,
+    instructor: remainingForPurchased(student.purchasedInstructorLessons, student.usedInstructorLessons),
+    practice: remainingForPurchased(student.purchasedPracticeLessons, student.usedPracticeLessons),
+  };
+}
+
 export function seedData() {
   const now = new Date().toISOString();
   return {

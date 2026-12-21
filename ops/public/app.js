@@ -825,13 +825,83 @@ function languageLabel(language) {
   return language === 'en' ? 'English' : '繁體中文';
 }
 
+function remainingFromCounts(purchased, used) {
+  const purchasedCount = Number(purchased);
+  if (!Number.isInteger(purchasedCount) || purchasedCount <= 0) return null;
+  const usedCount = Number(used);
+  if (!Number.isInteger(usedCount) || usedCount < 0) return purchasedCount;
+  return Math.max(0, purchasedCount - usedCount);
+}
+
+function hasLessonTypeSplit(student) {
+  if (student?.hasLessonTypeSplit === true) return true;
+  if (student?.hasLessonTypeSplit === false) return false;
+  const instructor = Number(student?.purchasedInstructorLessons);
+  const practice = Number(student?.purchasedPracticeLessons);
+  return Number.isInteger(instructor) && instructor >= 0 && Number.isInteger(practice) && practice >= 0;
+}
+
+function remainingTypeRow(label, remaining, purchased, used) {
+  if (remaining == null) {
+    return `<p class="student-remaining is-empty">未有已購${text(label)}，不顯示剩餘堂數</p>
+      <p class="student-counts">${text(label)} 已購 ${purchased ?? 0}／已用 ${used ?? 0}</p>`;
+  }
+  return `<p class="student-remaining">剩餘${text(label)} <strong>${remaining}</strong> 堂</p>
+      <p class="student-counts">${text(label)} 已購 ${purchased ?? 0}／已用 ${used ?? 0}</p>`;
+}
+
+function studentRemainingMarkup(student) {
+  if (hasLessonTypeSplit(student)) {
+    const instructorRemaining =
+      student.remainingInstructorLessons === undefined
+        ? remainingFromCounts(student.purchasedInstructorLessons, student.usedInstructorLessons)
+        : student.remainingInstructorLessons;
+    const practiceRemaining =
+      student.remainingPracticeLessons === undefined
+        ? remainingFromCounts(student.purchasedPracticeLessons, student.usedPracticeLessons)
+        : student.remainingPracticeLessons;
+    return `${remainingTypeRow(
+      '導師堂',
+      instructorRemaining,
+      student.purchasedInstructorLessons,
+      student.usedInstructorLessons
+    )}${remainingTypeRow(
+      '考試技巧練習',
+      practiceRemaining,
+      student.purchasedPracticeLessons,
+      student.usedPracticeLessons
+    )}`;
+  }
+
+  const combinedRemaining =
+    student.remainingLessons === undefined
+      ? remainingFromCounts(student.purchasedLessons, student.usedLessons)
+      : student.remainingLessons;
+  if (combinedRemaining == null) {
+    return '<p class="student-remaining is-empty">尚未分開導師堂／考試技巧練習</p><p class="student-counts">未有已購課堂，不顯示剩餘堂數</p>';
+  }
+  return `<p class="student-remaining is-empty">尚未分開導師堂／考試技巧練習</p>
+      <p class="student-remaining student-remaining-combined">合併剩餘 <strong>${combinedRemaining}</strong> 堂</p>
+      <p class="student-counts">合併已購 ${student.purchasedLessons ?? 0}／已用 ${student.usedLessons ?? 0}</p>`;
+}
+
+function remainingPreviewText(label, remaining) {
+  if (remaining == null) return `未有已購${label}，不顯示剩餘堂數`;
+  return `剩餘${label} ${remaining} 堂`;
+}
+
+function optionalFormCount(value) {
+  if (value === undefined || value === null || String(value).trim() === '') return undefined;
+  return Number(value);
+}
+
 function studentCard(student) {
   return `<article class="student-card" data-student-card="${text(student.id)}" tabindex="0">
     <div class="student-card-body">
       <h3>${text(student.name)}</h3>
       <p>WhatsApp ${text(student.whatsapp || '未有號碼')}</p>
       <p>${text(licensingStageLabel(student.licensingStage))} · ${text(languageLabel(student.preferredLanguage))}</p>
-      <p>已購 ${student.purchasedLessons ?? 0}／已用 ${student.usedLessons ?? 0}</p>
+      ${studentRemainingMarkup(student)}
     </div>
     <button type="button" class="secondary" data-edit-student>編輯</button>
   </article>`;
@@ -854,8 +924,13 @@ async function openStudentEditor(studentId) {
   form.elements.whatsapp.value = student.whatsapp ?? '';
   form.elements.preferredLanguage.value = student.preferredLanguage === 'en' ? 'en' : 'zh-Hant';
   form.elements.licensingStage.value = student.licensingStage ?? 'beginner';
+  form.elements.purchasedInstructorLessons.value = student.purchasedInstructorLessons ?? '';
+  form.elements.usedInstructorLessons.value = student.usedInstructorLessons ?? '';
+  form.elements.purchasedPracticeLessons.value = student.purchasedPracticeLessons ?? '';
+  form.elements.usedPracticeLessons.value = student.usedPracticeLessons ?? '';
   form.elements.purchasedLessons.value = student.purchasedLessons ?? 0;
   form.elements.usedLessons.value = student.usedLessons ?? 0;
+  updateStudentRemainingPreview();
   $('[data-student-edit-heading]').textContent = `編輯學員 · ${student.name}`;
   $('[data-student-list-view]').hidden = true;
   $('[data-student-edit-view]').hidden = false;
@@ -865,6 +940,11 @@ async function openStudentEditor(studentId) {
 
 async function saveStudent(input) {
   const studentId = input.id;
+  const instructorPurchased = optionalFormCount(input.purchasedInstructorLessons);
+  const practicePurchased = optionalFormCount(input.purchasedPracticeLessons);
+  if ((instructorPurchased == null) !== (practicePurchased == null)) {
+    throw new Error('請同時填寫導師堂同考試技巧練習已購堂數');
+  }
   const payload = {
     name: input.name,
     whatsapp: input.whatsapp,
@@ -873,6 +953,12 @@ async function saveStudent(input) {
     purchasedLessons: Number(input.purchasedLessons),
     usedLessons: Number(input.usedLessons),
   };
+  if (instructorPurchased != null && practicePurchased != null) {
+    payload.purchasedInstructorLessons = instructorPurchased;
+    payload.purchasedPracticeLessons = practicePurchased;
+    payload.usedInstructorLessons = optionalFormCount(input.usedInstructorLessons) ?? 0;
+    payload.usedPracticeLessons = optionalFormCount(input.usedPracticeLessons) ?? 0;
+  }
   await api(`/api/students/${encodeURIComponent(studentId)}`, {
     method: 'POST',
     body: JSON.stringify(payload),
@@ -880,6 +966,60 @@ async function saveStudent(input) {
   notice('學員資料已更新。');
   closeStudentEditor();
   await load();
+}
+
+function setRemainingPreview(selector, text, isEmpty) {
+  const preview = $(selector);
+  if (!preview) return;
+  preview.textContent = text;
+  preview.classList.toggle('is-empty', isEmpty);
+}
+
+function updateStudentRemainingPreview() {
+  const form = $('[data-student-edit-form]');
+  if (!form) return;
+  const instructorPurchased = optionalFormCount(form.elements.purchasedInstructorLessons.value);
+  const practicePurchased = optionalFormCount(form.elements.purchasedPracticeLessons.value);
+  const splitReady = instructorPurchased != null && practicePurchased != null;
+  const instructorRemaining = splitReady
+    ? remainingFromCounts(instructorPurchased, optionalFormCount(form.elements.usedInstructorLessons.value) ?? 0)
+    : null;
+  const practiceRemaining = splitReady
+    ? remainingFromCounts(practicePurchased, optionalFormCount(form.elements.usedPracticeLessons.value) ?? 0)
+    : null;
+  const combinedRemaining = remainingFromCounts(
+    form.elements.purchasedLessons.value,
+    form.elements.usedLessons.value
+  );
+
+  if (!splitReady) {
+    setRemainingPreview(
+      '[data-instructor-remaining-preview]',
+      '尚未分開導師堂／考試技巧練習',
+      true
+    );
+    setRemainingPreview(
+      '[data-practice-remaining-preview]',
+      '尚未分開導師堂／考試技巧練習',
+      true
+    );
+  } else {
+    setRemainingPreview(
+      '[data-instructor-remaining-preview]',
+      remainingPreviewText('導師堂', instructorRemaining),
+      instructorRemaining == null
+    );
+    setRemainingPreview(
+      '[data-practice-remaining-preview]',
+      remainingPreviewText('考試技巧練習', practiceRemaining),
+      practiceRemaining == null
+    );
+  }
+  setRemainingPreview(
+    '[data-combined-remaining-preview]',
+    combinedRemaining == null ? '未有合併已購課堂，不顯示剩餘堂數' : `合併剩餘 ${combinedRemaining} 堂`,
+    combinedRemaining == null
+  );
 }
 
 function bindStudentEditor() {
@@ -893,6 +1033,16 @@ function bindStudentEditor() {
     } catch (error) {
       notice(error.message, true);
     }
+  });
+  [
+    'purchasedInstructorLessons',
+    'usedInstructorLessons',
+    'purchasedPracticeLessons',
+    'usedPracticeLessons',
+    'purchasedLessons',
+    'usedLessons',
+  ].forEach((name) => {
+    form.elements[name]?.addEventListener('input', updateStudentRemainingPreview);
   });
   $('[data-student-edit-back]')?.addEventListener('click', closeStudentEditor);
   $('[data-student-edit-cancel]')?.addEventListener('click', closeStudentEditor);

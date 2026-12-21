@@ -106,7 +106,7 @@ Approval never sends a message. Escalated workflows require an extra explicit co
 
 | Entity | Operational purpose | Essential fields |
 |---|---|---|
-| Student | Identity and journey | name, WhatsApp, language, licensing stage, purchased/used lessons |
+| Student | Identity and journey | name, WhatsApp, language, licensing stage, combined purchased/used lessons, plus optional 導師堂 / 考試技巧練習 purchased/used (remaining per type = purchased − used when that type is purchased; old combined counts are never auto-split; completing a lesson does not auto-decrement; 考試當日車輛安排 is not a remaining lesson) |
 | Instructor | Availability resource | languages, default locations, active |
 | Location | Conflict resource | Tin Kwong Road / So Kon Po, type, bilingual labels |
 | OperationalNotice | Standing So Kon Po alert / check playbook | locationIds, bilingual title/body, checkHow/When, sources, cadence; only closures + learner bans |

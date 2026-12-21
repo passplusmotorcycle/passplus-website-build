@@ -26,6 +26,9 @@ import {
   noticesForLessons,
   noticesForLocation,
   operationalNotices,
+  hasLessonTypeSplit,
+  remainingLessons,
+  remainingLessonsByType,
 } from '../lib/domain.js';
 import { buildDailyBrief } from '../lib/scheduling.js';
 
@@ -779,6 +782,208 @@ test('staff can load full student details and update existing fields', async (t)
   assert.equal(invalidCount.status, 422);
 });
 
+test('remaining lessons is purchased minus used, and is omitted without a purchased count', () => {
+  assert.equal(remainingLessons({ purchasedLessons: 4, usedLessons: 1 }), 3);
+  assert.equal(remainingLessons({ purchasedLessons: 4, usedLessons: 4 }), 0);
+  assert.equal(remainingLessons({ purchasedLessons: 4, usedLessons: 6 }), 0);
+  assert.equal(remainingLessons({ purchasedLessons: 4 }), 4);
+  assert.equal(remainingLessons({ purchasedLessons: 0, usedLessons: 0 }), null);
+  assert.equal(remainingLessons({ usedLessons: 2 }), null);
+  assert.equal(remainingLessons({}), null);
+  assert.equal(remainingLessons(null), null);
+});
+
+test('combined purchased lessons are not treated as a type split', () => {
+  const combinedOnly = { purchasedLessons: 7, usedLessons: 2 };
+  assert.equal(hasLessonTypeSplit(combinedOnly), false);
+  assert.deepEqual(remainingLessonsByType(combinedOnly), {
+    split: false,
+    instructor: null,
+    practice: null,
+  });
+  assert.equal(remainingLessons(combinedOnly), 5);
+
+  const split = {
+    purchasedInstructorLessons: 4,
+    usedInstructorLessons: 1,
+    purchasedPracticeLessons: 3,
+    usedPracticeLessons: 0,
+    purchasedLessons: 7,
+    usedLessons: 2,
+  };
+  assert.equal(hasLessonTypeSplit(split), true);
+  assert.deepEqual(remainingLessonsByType(split), {
+    split: true,
+    instructor: 3,
+    practice: 3,
+  });
+  assert.equal(remainingLessonsByType({
+    purchasedInstructorLessons: 4,
+    usedInstructorLessons: 4,
+    purchasedPracticeLessons: 0,
+    usedPracticeLessons: 0,
+  }).practice, null);
+});
+
+test('bootstrap exposes remaining lessons for students with a purchased count', async (t) => {
+  const { directory, store } = await fixture();
+  const server = await createOpsServer({ store, adminToken: 'test-secret' });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    await rm(directory, { recursive: true, force: true });
+  });
+  const address = server.address();
+  const base = `http://127.0.0.1:${address.port}`;
+  const headers = {
+    Authorization: 'Bearer test-secret',
+    'Content-Type': 'application/json',
+  };
+
+  await fetch(`${base}/api/students/student-1`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ purchasedLessons: 4, usedLessons: 1 }),
+  });
+  const listed = await fetch(`${base}/api/bootstrap`, {
+    headers: { Authorization: 'Bearer test-secret' },
+  });
+  const payload = await listed.json();
+  assert.equal(payload.students[0].purchasedLessons, 4);
+  assert.equal(payload.students[0].usedLessons, 1);
+  assert.equal(payload.students[0].remainingLessons, 3);
+  assert.equal(payload.students[0].hasLessonTypeSplit, false);
+  assert.equal(payload.students[0].remainingInstructorLessons, null);
+  assert.equal(payload.students[0].remainingPracticeLessons, null);
+  assert.equal(payload.students[0].purchasedInstructorLessons, undefined);
+
+  const created = await fetch(`${base}/api/students`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ name: '新學員', whatsapp: '85260009999' }),
+  });
+  assert.equal(created.status, 201);
+  const createdBody = await created.json();
+  assert.equal(createdBody.purchasedLessons, 0);
+  assert.equal(createdBody.usedLessons, 0);
+  assert.equal(createdBody.remainingLessons, null);
+  assert.equal(createdBody.hasLessonTypeSplit, false);
+});
+
+test('staff can record 導師堂 and 考試技巧練習 counts without splitting old combined totals', async (t) => {
+  const { directory, store } = await fixture();
+  const server = await createOpsServer({ store, adminToken: 'test-secret' });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    await rm(directory, { recursive: true, force: true });
+  });
+  const address = server.address();
+  const base = `http://127.0.0.1:${address.port}`;
+  const headers = {
+    Authorization: 'Bearer test-secret',
+    'Content-Type': 'application/json',
+  };
+
+  const before = store.find('students', 'student-1');
+  assert.equal(before.purchasedLessons, 4);
+  assert.equal(before.usedLessons, 0);
+  assert.equal(before.purchasedInstructorLessons, undefined);
+  assert.equal(before.purchasedPracticeLessons, undefined);
+
+  const oneTypeOnly = await fetch(`${base}/api/students/student-1`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ purchasedInstructorLessons: 4 }),
+  });
+  assert.equal(oneTypeOnly.status, 422);
+
+  const updated = await fetch(`${base}/api/students/student-1`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      purchasedInstructorLessons: 4,
+      usedInstructorLessons: 1,
+      purchasedPracticeLessons: 3,
+      usedPracticeLessons: 0,
+    }),
+  });
+  assert.equal(updated.status, 200);
+  const updatedBody = await updated.json();
+  assert.equal(updatedBody.purchasedLessons, 4);
+  assert.equal(updatedBody.usedLessons, 0);
+  assert.equal(updatedBody.purchasedInstructorLessons, 4);
+  assert.equal(updatedBody.usedInstructorLessons, 1);
+  assert.equal(updatedBody.purchasedPracticeLessons, 3);
+  assert.equal(updatedBody.usedPracticeLessons, 0);
+  assert.equal(updatedBody.hasLessonTypeSplit, true);
+  assert.equal(updatedBody.remainingInstructorLessons, 3);
+  assert.equal(updatedBody.remainingPracticeLessons, 3);
+
+  const persisted = store.find('students', 'student-1');
+  assert.equal(persisted.purchasedLessons, 4);
+  assert.equal(persisted.usedLessons, 0);
+  assert.equal(persisted.purchasedInstructorLessons, 4);
+  assert.equal(persisted.purchasedPracticeLessons, 3);
+});
+
+test('completing a lesson does not reduce remaining lessons', async (t) => {
+  const { directory, store } = await fixture();
+  await store.transact('test', 'student.update', (data) => {
+    const student = data.students.find((item) => item.id === 'student-1');
+    student.purchasedInstructorLessons = 4;
+    student.usedInstructorLessons = 1;
+    student.purchasedPracticeLessons = 3;
+    student.usedPracticeLessons = 0;
+    return { entityType: 'student', entityId: 'student-1' };
+  });
+  const server = await createOpsServer({ store, adminToken: 'test-secret' });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    await rm(directory, { recursive: true, force: true });
+  });
+  const address = server.address();
+  const base = `http://127.0.0.1:${address.port}`;
+  const headers = {
+    Authorization: 'Bearer test-secret',
+    'Content-Type': 'application/json',
+  };
+
+  const created = await fetch(`${base}/api/lessons/confirmed`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      studentId: 'student-1',
+      lessonType: 'instructor',
+      locationId: 'tin_kwong_road',
+      scheduledStart: '2030-01-03T04:00:00.000Z',
+    }),
+  });
+  assert.equal(created.status, 201);
+  const createdBody = await created.json();
+  const lessonId = createdBody.lesson.id;
+
+  const completed = await fetch(`${base}/api/lessons/${lessonId}/status`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ status: 'completed' }),
+  });
+  assert.equal(completed.status, 200);
+
+  const student = store.find('students', 'student-1');
+  assert.equal(student.purchasedLessons, 4);
+  assert.equal(student.usedLessons, 0);
+  assert.equal(student.usedInstructorLessons, 1);
+  assert.equal(student.usedPracticeLessons, 0);
+  assert.equal(remainingLessons(student), 4);
+  assert.deepEqual(remainingLessonsByType(student), {
+    split: true,
+    instructor: 3,
+    practice: 3,
+  });
+});
+
 test('OPS dashboard dated alerts block is collapsible on mobile', async (t) => {
   const { directory, store } = await fixture();
   const server = await createOpsServer({ store, adminToken: 'test-secret' });
@@ -805,10 +1010,32 @@ test('OPS dashboard dated alerts block is collapsible on mobile', async (t) => {
   assert.match(html, /data-student-list-view/);
   assert.match(html, />\s*儲存學員\s*</);
   assert.match(html, /已購課堂/);
+  assert.match(html, /導師堂/);
+  assert.match(html, /考試技巧練習/);
+  assert.match(html, /purchasedInstructorLessons/);
+  assert.match(html, /purchasedPracticeLessons/);
+  assert.match(html, /data-instructor-remaining-preview/);
+  assert.match(html, /data-practice-remaining-preview/);
+  assert.match(html, /合併紀錄（舊資料，不會自動拆開）/);
+  assert.match(html, /考試當日車輛安排唔計剩餘堂數/);
+  assert.doesNotMatch(html, /租車/);
+  assert.doesNotMatch(html, /自行/);
+  assert.doesNotMatch(html, /自練/);
   assert.match(js, /\/api\/students\//);
   assert.match(js, /openStudentEditor/);
+  assert.match(js, /剩餘\$\{text\(label\)\}/);
+  assert.match(js, /剩餘\$\{label\}/);
+  assert.match(js, /'導師堂'/);
+  assert.match(js, /'考試技巧練習'/);
+  assert.match(js, /尚未分開導師堂／考試技巧練習/);
+  assert.match(js, /未有已購課堂，不顯示剩餘堂數/);
+  assert.doesNotMatch(js, /租車/);
+  assert.doesNotMatch(js, /自練/);
   assert.match(css, /\.student-card/);
   assert.match(css, /\.student-card \[data-edit-student\]/);
+  assert.match(css, /\.student-remaining/);
+  assert.match(css, /\.student-card p\.student-remaining/);
+  assert.match(css, /\.student-type-fieldset/);
   assert.match(html, /STANDING ROUTE NOTICES/);
   assert.match(html, /不會自動發送/);
   assert.doesNotMatch(html, /src="\/src\//);
