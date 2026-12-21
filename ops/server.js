@@ -23,6 +23,10 @@ import {
   isDateKey,
   licensingStages,
   lessonTypes,
+  hasBoughtPackage,
+  hasLessonTypeSplit,
+  remainingLessons,
+  remainingLessonsByType,
   statuses,
   validateRequired,
 } from './lib/domain.js';
@@ -73,12 +77,34 @@ function actor(req) {
 }
 
 function publicStudent(student) {
+  const byType = remainingLessonsByType(student);
+  const boughtPackage = hasBoughtPackage(student);
   return {
     ...student,
     phone: student.phone ? `•••• ${student.phone.slice(-4)}` : '',
     whatsapp: student.whatsapp ? `•••• ${student.whatsapp.slice(-4)}` : '',
+    boughtPackage,
+    remainingLessons: remainingLessons(student),
+    hasBoughtPackage: boughtPackage,
+    hasLessonTypeSplit: hasLessonTypeSplit(student),
+    remainingInstructorLessons: byType.instructor,
+    remainingPracticeLessons: byType.practice,
   };
 }
+
+const STUDENT_UPDATE_FIELDS = [
+  'name',
+  'whatsapp',
+  'preferredLanguage',
+  'licensingStage',
+  'boughtPackage',
+  'purchasedLessons',
+  'usedLessons',
+  'purchasedInstructorLessons',
+  'usedInstructorLessons',
+  'purchasedPracticeLessons',
+  'usedPracticeLessons',
+];
 
 function parseNonNegativeInteger(value, field) {
   if (typeof value === 'number' && Number.isInteger(value) && value >= 0) return value;
@@ -86,6 +112,42 @@ function parseNonNegativeInteger(value, field) {
     return Number(value.trim());
   }
   throw new Error(`${field} must be a non-negative integer`);
+}
+
+function isCountProvided(value) {
+  return value !== undefined && value !== null && String(value).trim() !== '';
+}
+
+function parseBoolean(value, field) {
+  if (value === true || value === 'true' || value === 'on' || value === '1') return true;
+  if (value === false || value === 'false' || value === 'off' || value === '0' || value === '') {
+    return false;
+  }
+  throw new Error(`${field} must be true or false`);
+}
+
+function applyLessonTypeCounts(student, input) {
+  const instructorPurchasedProvided = isCountProvided(input.purchasedInstructorLessons);
+  const practicePurchasedProvided = isCountProvided(input.purchasedPracticeLessons);
+  if (instructorPurchasedProvided !== practicePurchasedProvided) {
+    throw new Error('請同時填寫導師堂同考試技巧練習已購堂數');
+  }
+  if (!instructorPurchasedProvided) return;
+
+  student.purchasedInstructorLessons = parseNonNegativeInteger(
+    input.purchasedInstructorLessons,
+    'purchasedInstructorLessons'
+  );
+  student.purchasedPracticeLessons = parseNonNegativeInteger(
+    input.purchasedPracticeLessons,
+    'purchasedPracticeLessons'
+  );
+  student.usedInstructorLessons = isCountProvided(input.usedInstructorLessons)
+    ? parseNonNegativeInteger(input.usedInstructorLessons, 'usedInstructorLessons')
+    : 0;
+  student.usedPracticeLessons = isCountProvided(input.usedPracticeLessons)
+    ? parseNonNegativeInteger(input.usedPracticeLessons, 'usedPracticeLessons')
+    : 0;
 }
 
 function applyStudentUpdate(student, input) {
@@ -113,6 +175,10 @@ function applyStudentUpdate(student, input) {
   if (input.usedLessons !== undefined) {
     student.usedLessons = parseNonNegativeInteger(input.usedLessons, 'usedLessons');
   }
+  if (input.boughtPackage !== undefined) {
+    student.boughtPackage = parseBoolean(input.boughtPackage, 'boughtPackage');
+  }
+  applyLessonTypeCounts(student, input);
   student.updatedAt = new Date().toISOString();
   return student;
 }
@@ -225,6 +291,7 @@ export async function createOpsServer(options = {}) {
           usedLessons: 0,
           attribution: {},
         });
+        delete student.boughtPackage;
         const value = await store.transact(actor(req), 'student.create', (data) => {
           data.students.push(student);
           return { entityType: 'student', entityId: student.id, value: publicStudent(student) };
@@ -249,11 +316,7 @@ export async function createOpsServer(options = {}) {
             entityId: student.id,
             value: publicStudent(student),
             metadata: {
-              fields: Object.keys(input).filter((field) =>
-                ['name', 'whatsapp', 'preferredLanguage', 'licensingStage', 'purchasedLessons', 'usedLessons'].includes(
-                  field
-                )
-              ),
+              fields: Object.keys(input).filter((field) => STUDENT_UPDATE_FIELDS.includes(field)),
             },
           };
         });

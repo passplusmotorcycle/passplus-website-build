@@ -276,10 +276,35 @@
                 <option value="licensed">已有牌照</option>
               </select>
             </label>
-            <div class="grid-two student-lesson-counts">
-              <label>已購課堂<input name="purchasedLessons" type="number" min="0" step="1" inputmode="numeric" required /></label>
-              <label>已用課堂<input name="usedLessons" type="number" min="0" step="1" inputmode="numeric" required /></label>
-            </div>
+            <label class="student-package-toggle">
+              <input name="boughtPackage" type="checkbox" value="true" />
+              <span>已買套餐</span>
+            </label>
+            <p class="footnote student-remaining-note">只有已買套餐嘅學員先顯示導師堂／考試技巧練習剩餘堂數。核心套餐係 4 堂導師堂＋3 堂考試技巧練習＋考試當日車輛安排。考試當日車輛安排唔計剩餘堂數。請同時填兩種已購堂數；空住即尚未分開種類。完成課堂唔會自動扣減，請手動更新已用堂數。</p>
+            <fieldset class="student-type-fieldset">
+              <legend>導師堂</legend>
+              <div class="grid-two student-lesson-counts">
+                <label>已購<input name="purchasedInstructorLessons" type="number" min="0" step="1" inputmode="numeric" /></label>
+                <label>已用<input name="usedInstructorLessons" type="number" min="0" step="1" inputmode="numeric" /></label>
+              </div>
+              <p class="student-remaining-preview" data-instructor-remaining-preview></p>
+            </fieldset>
+            <fieldset class="student-type-fieldset">
+              <legend>考試技巧練習</legend>
+              <div class="grid-two student-lesson-counts">
+                <label>已購<input name="purchasedPracticeLessons" type="number" min="0" step="1" inputmode="numeric" /></label>
+                <label>已用<input name="usedPracticeLessons" type="number" min="0" step="1" inputmode="numeric" /></label>
+              </div>
+              <p class="student-remaining-preview" data-practice-remaining-preview></p>
+            </fieldset>
+            <fieldset class="student-type-fieldset student-combined-fieldset">
+              <legend>合併紀錄（舊資料，不會自動拆開）</legend>
+              <div class="grid-two student-lesson-counts">
+                <label>已購課堂<input name="purchasedLessons" type="number" min="0" step="1" inputmode="numeric" required /></label>
+                <label>已用課堂<input name="usedLessons" type="number" min="0" step="1" inputmode="numeric" required /></label>
+              </div>
+              <p class="student-remaining-preview" data-combined-remaining-preview></p>
+            </fieldset>
             <div class="actions">
               <button type="submit">儲存學員</button>
               <button type="button" class="secondary" data-student-edit-cancel>取消</button>
