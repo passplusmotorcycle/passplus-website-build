@@ -809,19 +809,122 @@ function bindNoticeEditors(root = document) {
   });
 }
 
+function licensingStageLabel(stage) {
+  return (
+    {
+      beginner: '完全新手',
+      passed_mct: '已通過強制試',
+      learner: '已有學牌',
+      part_c_booked: '已排丙部',
+      licensed: '已有牌照',
+    }[stage] ?? stage
+  );
+}
+
+function languageLabel(language) {
+  return language === 'en' ? 'English' : '繁體中文';
+}
+
+function studentCard(student) {
+  return `<article class="student-card" data-student-card="${text(student.id)}" tabindex="0">
+    <div class="student-card-body">
+      <h3>${text(student.name)}</h3>
+      <p>WhatsApp ${text(student.whatsapp || '未有號碼')}</p>
+      <p>${text(licensingStageLabel(student.licensingStage))} · ${text(languageLabel(student.preferredLanguage))}</p>
+      <p>已購 ${student.purchasedLessons ?? 0}／已用 ${student.usedLessons ?? 0}</p>
+    </div>
+    <button type="button" class="secondary" data-edit-student>編輯</button>
+  </article>`;
+}
+
+function closeStudentEditor() {
+  const listView = $('[data-student-list-view]');
+  const editView = $('[data-student-edit-view]');
+  if (listView) listView.hidden = false;
+  if (editView) editView.hidden = true;
+  $('[data-student-edit-form]')?.reset();
+}
+
+async function openStudentEditor(studentId) {
+  const student = await api(`/api/students/${encodeURIComponent(studentId)}`);
+  const form = $('[data-student-edit-form]');
+  if (!form) return;
+  form.elements.id.value = student.id;
+  form.elements.name.value = student.name ?? '';
+  form.elements.whatsapp.value = student.whatsapp ?? '';
+  form.elements.preferredLanguage.value = student.preferredLanguage === 'en' ? 'en' : 'zh-Hant';
+  form.elements.licensingStage.value = student.licensingStage ?? 'beginner';
+  form.elements.purchasedLessons.value = student.purchasedLessons ?? 0;
+  form.elements.usedLessons.value = student.usedLessons ?? 0;
+  $('[data-student-edit-heading]').textContent = `編輯學員 · ${student.name}`;
+  $('[data-student-list-view]').hidden = true;
+  $('[data-student-edit-view]').hidden = false;
+  form.elements.name.focus();
+  $('[data-student-edit-view]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function saveStudent(input) {
+  const studentId = input.id;
+  const payload = {
+    name: input.name,
+    whatsapp: input.whatsapp,
+    preferredLanguage: input.preferredLanguage,
+    licensingStage: input.licensingStage,
+    purchasedLessons: Number(input.purchasedLessons),
+    usedLessons: Number(input.usedLessons),
+  };
+  await api(`/api/students/${encodeURIComponent(studentId)}`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  notice('學員資料已更新。');
+  closeStudentEditor();
+  await load();
+}
+
+function bindStudentEditor() {
+  const form = $('[data-student-edit-form]');
+  if (!form || form.dataset.bound === 'true') return;
+  form.dataset.bound = 'true';
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      await saveStudent(Object.fromEntries(new FormData(form)));
+    } catch (error) {
+      notice(error.message, true);
+    }
+  });
+  $('[data-student-edit-back]')?.addEventListener('click', closeStudentEditor);
+  $('[data-student-edit-cancel]')?.addEventListener('click', closeStudentEditor);
+}
+
+function bindStudentCards(root = document) {
+  $$('[data-student-card]', root).forEach((card) => {
+    const studentId = card.dataset.studentCard;
+    const open = (event) => {
+      event.preventDefault();
+      openStudentEditor(studentId).catch((error) => notice(error.message, true));
+    };
+    $('[data-edit-student]', card)?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      open(event);
+    });
+    card.addEventListener('click', open);
+    card.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        open(event);
+      }
+    });
+  });
+}
+
 function renderStudents() {
-  $('[data-students]').innerHTML = state.data.students.length
-    ? state.data.students
-        .map(
-          (student) => `<tr>
-            <td>${text(student.name)}</td>
-            <td>${text(student.whatsapp)}</td>
-            <td>${text(student.licensingStage)}</td>
-            <td>${student.purchasedLessons ?? 0}／${student.usedLessons ?? 0}</td>
-          </tr>`
-        )
-        .join('')
-    : '<tr><td colspan="4">未有學員</td></tr>';
+  const list = $('[data-students]');
+  list.innerHTML = state.data.students.length
+    ? state.data.students.map(studentCard).join('')
+    : '<div class="empty">未有學員</div>';
+  bindStudentCards(list);
 
   $('[data-lessons]').innerHTML = state.data.lessons.length
     ? state.data.lessons
@@ -1407,6 +1510,7 @@ $('[data-logout]').addEventListener('click', () => {
   $('[data-ops-alert-list]').replaceChildren();
   $('[data-dated-alert-list]')?.replaceChildren();
   $('[data-brief-notices]')?.replaceChildren();
+  closeStudentEditor();
   $('[data-students]').innerHTML = '';
   $('[data-lessons]').innerHTML = '';
   $('[data-workflows]').replaceChildren();
@@ -1569,6 +1673,7 @@ $('[data-draft-reminders]').addEventListener('click', async () => {
 $('[data-token]').value = state.token;
 renderSession();
 bindDatedAlertsCollapse();
+bindStudentEditor();
 
 const calendarNow = hongKongDateParts();
 state.calendarYear = Number(calendarNow.year);

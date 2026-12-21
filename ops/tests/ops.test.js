@@ -700,6 +700,85 @@ test('staff can create and update dated route alerts via API', async (t) => {
   assert.equal(invalid.status, 422);
 });
 
+test('staff can load full student details and update existing fields', async (t) => {
+  const { directory, store } = await fixture();
+  const server = await createOpsServer({ store, adminToken: 'test-secret' });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    await rm(directory, { recursive: true, force: true });
+  });
+  const address = server.address();
+  const base = `http://127.0.0.1:${address.port}`;
+  const headers = {
+    Authorization: 'Bearer test-secret',
+    'Content-Type': 'application/json',
+  };
+
+  const listed = await fetch(`${base}/api/bootstrap`, {
+    headers: { Authorization: 'Bearer test-secret' },
+  });
+  const listedPayload = await listed.json();
+  assert.equal(listedPayload.students[0].whatsapp, '•••• 0000');
+
+  const detail = await fetch(`${base}/api/students/student-1`, {
+    headers: { Authorization: 'Bearer test-secret' },
+  });
+  assert.equal(detail.status, 200);
+  const detailBody = await detail.json();
+  assert.equal(detailBody.whatsapp, '85260000000');
+  assert.equal(detailBody.name, '陳同學');
+  assert.equal(detailBody.licensingStage, 'part_c_booked');
+
+  const updated = await fetch(`${base}/api/students/student-1`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      name: '陳同學（已改）',
+      whatsapp: '85261112222',
+      preferredLanguage: 'en',
+      licensingStage: 'licensed',
+      purchasedLessons: 6,
+      usedLessons: 2,
+    }),
+  });
+  assert.equal(updated.status, 200);
+  const updatedBody = await updated.json();
+  assert.equal(updatedBody.name, '陳同學（已改）');
+  assert.equal(updatedBody.whatsapp, '•••• 2222');
+  assert.equal(updatedBody.preferredLanguage, 'en');
+  assert.equal(updatedBody.licensingStage, 'licensed');
+  assert.equal(updatedBody.purchasedLessons, 6);
+  assert.equal(updatedBody.usedLessons, 2);
+
+  const persisted = store.find('students', 'student-1');
+  assert.equal(persisted.name, '陳同學（已改）');
+  assert.equal(persisted.whatsapp, '85261112222');
+  assert.equal(persisted.purchasedLessons, 6);
+  assert.equal(persisted.usedLessons, 2);
+
+  const missing = await fetch(`${base}/api/students/missing-student`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ name: '幽靈學員' }),
+  });
+  assert.equal(missing.status, 404);
+
+  const invalidStage = await fetch(`${base}/api/students/student-1`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ licensingStage: 'wizard' }),
+  });
+  assert.equal(invalidStage.status, 422);
+
+  const invalidCount = await fetch(`${base}/api/students/student-1`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ purchasedLessons: -1 }),
+  });
+  assert.equal(invalidCount.status, 422);
+});
+
 test('OPS dashboard dated alerts block is collapsible on mobile', async (t) => {
   const { directory, store } = await fixture();
   const server = await createOpsServer({ store, adminToken: 'test-secret' });
@@ -721,6 +800,15 @@ test('OPS dashboard dated alerts block is collapsible on mobile', async (t) => {
   assert.match(html, /data-dated-alerts-body/);
   assert.match(html, /data-direct-lesson-form/);
   assert.match(html, /直接新增已確認課堂/);
+  assert.match(html, /data-student-edit-form/);
+  assert.match(html, /data-student-edit-view/);
+  assert.match(html, /data-student-list-view/);
+  assert.match(html, />\s*儲存學員\s*</);
+  assert.match(html, /已購課堂/);
+  assert.match(js, /\/api\/students\//);
+  assert.match(js, /openStudentEditor/);
+  assert.match(css, /\.student-card/);
+  assert.match(css, /\.student-card \[data-edit-student\]/);
   assert.match(html, /STANDING ROUTE NOTICES/);
   assert.match(html, /不會自動發送/);
   assert.doesNotMatch(html, /src="\/src\//);
