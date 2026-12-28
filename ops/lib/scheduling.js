@@ -4,6 +4,7 @@ import {
   datedAlertsForDate,
   datedAlertsForLessons,
   durationMinutesFor,
+  isExamDayArrangementType,
   lessonTypes,
   noticesForLocation,
 } from './domain.js';
@@ -39,7 +40,7 @@ function lessonDurationMinutes(lesson) {
 }
 
 function isExamRental(lesson) {
-  return lesson?.lessonType === 'exam_rental';
+  return isExamDayArrangementType(lesson?.lessonType);
 }
 
 function conflictingResources(candidate, lesson) {

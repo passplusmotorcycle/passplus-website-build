@@ -327,11 +327,13 @@ function toDateTimeLocalValue(iso) {
 }
 
 function lessonActionButtons(lesson) {
-  if (!canModifyLesson(lesson)) return '';
+  const modify = canModifyLesson(lesson);
   return `<div class="lesson-actions" data-lesson-actions="${lesson.id}">
-    <button type="button" class="secondary" data-reschedule-toggle>改時間</button>
+    ${modify ? `<button type="button" class="secondary" data-reschedule-toggle>改時間</button>
     <button type="button" class="danger" data-cancel-lesson>取消</button>
-    <form class="reschedule-form" data-reschedule-form hidden>
+    <button type="button" class="secondary" data-no-show-lesson>缺席</button>` : ''}
+    <button type="button" class="danger" data-delete-lesson>刪除</button>
+    ${modify ? `<form class="reschedule-form" data-reschedule-form hidden>
       <label class="reschedule-label">
         新上課時間
         <input type="datetime-local" name="scheduledStart" value="${toDateTimeLocalValue(lesson.scheduledStart)}" required />
@@ -340,7 +342,7 @@ function lessonActionButtons(lesson) {
         <button type="submit">儲存新時間</button>
         <button type="button" class="secondary" data-cancel-reschedule>返回</button>
       </div>
-    </form>
+    </form>` : ''}
   </div>`;
 }
 
@@ -490,29 +492,105 @@ function renderStats() {
     .join('');
 }
 
+function remainingForEntitlement(student, entitlement) {
+  if (entitlement === 'instructor') return student?.remainingInstructorLessons;
+  if (entitlement === 'practice') return student?.remainingPracticeLessons;
+  if (entitlement === 'examRental') return student?.remainingExamRentals;
+  return null;
+}
+
+function canUsePackageLessonType(student, type) {
+  if (!type?.packageEntitlement) return true;
+  if (!hasBoughtPackage(student) || !hasLessonTypeSplit(student)) return false;
+  return remainingForEntitlement(student, type.packageEntitlement) > 0;
+}
+
+function lessonTypeOptionsForStudent(student) {
+  return Object.entries(state.data?.lessonTypes ?? {})
+    .filter(([, item]) => canUsePackageLessonType(student, item))
+    .map(([id, item]) => `<option value="${id}">${text(item.labelZh)} · HK$${item.priceHkd}</option>`)
+    .join('');
+}
+
+function packageRemainingMarkup(student) {
+  if (!student) return { html: '', empty: true };
+  if (!hasBoughtPackage(student)) {
+    return { html: '未買套餐，唔顯示套餐 $0 課堂。', empty: true };
+  }
+  if (!hasLessonTypeSplit(student)) {
+    return {
+      html: '已買套餐，尚未分開導師堂／考試技巧練習，唔可以用套餐 $0 課堂。',
+      empty: true,
+    };
+  }
+  const rows = [
+    ['導師堂', student.remainingInstructorLessons, '堂'],
+    ['考試技巧練習', student.remainingPracticeLessons, '堂'],
+    ['考試當日車輛安排', student.remainingExamRentals, '次'],
+  ];
+  const items = rows
+    .map(([label, remaining, unit]) => {
+      if (remaining == null) return `<li>未有已購${text(label)}</li>`;
+      return `<li>剩餘${text(label)} <strong>${remaining}</strong> ${unit}</li>`;
+    })
+    .join('');
+  return { html: `<p>套餐剩餘</p><ul>${items}</ul>`, empty: false };
+}
+
+function restoreSelectValue(select, previous) {
+  if ([...select.options].some((option) => option.value === previous)) {
+    select.value = previous;
+  }
+}
+
+function updateLessonFormForStudent(form) {
+  const studentId = form.elements.studentId?.value;
+  const student = state.data?.students?.find((item) => item.id === studentId) ?? null;
+  const typeSelect = form.querySelector('[data-lesson-type]');
+  if (typeSelect) {
+    const previous = typeSelect.value;
+    typeSelect.innerHTML = lessonTypeOptionsForStudent(student);
+    restoreSelectValue(typeSelect, previous);
+  }
+  const hint = form.querySelector('[data-package-remaining]');
+  if (hint) {
+    const { html, empty } = packageRemainingMarkup(student);
+    hint.innerHTML = html;
+    hint.hidden = !student;
+    hint.classList.toggle('is-empty', empty);
+  }
+}
+
 function renderSelects() {
   const students = state.data.students;
   const studentOptions = students.length
     ? students.map((student) => `<option value="${student.id}">${text(student.name)}</option>`).join('')
     : '<option value="">請先新增學員</option>';
-  const lessonOptions = Object.entries(state.data.lessonTypes)
-    .map(([id, item]) => `<option value="${id}">${text(item.labelZh)} · HK$${item.priceHkd}</option>`)
-    .join('');
   const locationOptions = state.data.locations
     .filter((location) => location.active)
     .map((location) => `<option value="${location.id}">${text(location.labelZh)}</option>`)
     .join('');
 
   $$('[data-student-select]').forEach((select) => {
+    const previous = select.value;
     select.innerHTML = studentOptions;
+    restoreSelectValue(select, previous);
   });
-  $$('[data-lesson-type]').forEach((select) => {
-    select.innerHTML = lessonOptions;
-  });
+  $$('[data-direct-lesson-form], [data-schedule-form]').forEach(updateLessonFormForStudent);
   $$('[data-location]').forEach((select) => {
+    const previous = select.value;
     select.innerHTML = locationOptions;
+    restoreSelectValue(select, previous);
   });
   renderLocationNoticeHints();
+}
+
+function bindLessonFormPackageHints() {
+  $$('[data-direct-lesson-form], [data-schedule-form]').forEach((form) => {
+    if (form.dataset.packageBound === 'true') return;
+    form.dataset.packageBound = 'true';
+    form.elements.studentId?.addEventListener('change', () => updateLessonFormForStudent(form));
+  });
 }
 
 function formScheduleDateKey(form) {
@@ -845,12 +923,12 @@ function hasLessonTypeSplit(student) {
   return Number.isInteger(instructor) && instructor >= 0 && Number.isInteger(practice) && practice >= 0;
 }
 
-function remainingTypeRow(label, remaining, purchased, used) {
+function remainingTypeRow(label, remaining, purchased, used, unit = '堂') {
   if (remaining == null) {
-    return `<p class="student-remaining is-empty">未有已購${text(label)}，不顯示剩餘堂數</p>
+    return `<p class="student-remaining is-empty">未有已購${text(label)}，不顯示剩餘${text(unit)}</p>
       <p class="student-counts">${text(label)} 已購 ${purchased ?? 0}／已用 ${used ?? 0}</p>`;
   }
-  return `<p class="student-remaining">剩餘${text(label)} <strong>${remaining}</strong> 堂</p>
+  return `<p class="student-remaining">剩餘${text(label)} <strong>${remaining}</strong> ${text(unit)}</p>
       <p class="student-counts">${text(label)} 已購 ${purchased ?? 0}／已用 ${used ?? 0}</p>`;
 }
 
@@ -869,6 +947,10 @@ function studentRemainingMarkup(student) {
       student.remainingPracticeLessons === undefined
         ? remainingFromCounts(student.purchasedPracticeLessons, student.usedPracticeLessons)
         : student.remainingPracticeLessons;
+    const examRemaining =
+      student.remainingExamRentals === undefined
+        ? remainingFromCounts(student.purchasedExamRentals ?? 1, student.usedExamRentals)
+        : student.remainingExamRentals;
     return `${badge}${remainingTypeRow(
       '導師堂',
       instructorRemaining,
@@ -879,15 +961,21 @@ function studentRemainingMarkup(student) {
       practiceRemaining,
       student.purchasedPracticeLessons,
       student.usedPracticeLessons
+    )}${remainingTypeRow(
+      '考試當日車輛安排',
+      examRemaining,
+      student.purchasedExamRentals ?? 1,
+      student.usedExamRentals ?? 0,
+      '次'
     )}`;
   }
 
   return `${badge}<p class="student-remaining is-empty">已買套餐，尚未分開導師堂／考試技巧練習</p>`;
 }
 
-function remainingPreviewText(label, remaining) {
-  if (remaining == null) return `未有已購${label}，不顯示剩餘堂數`;
-  return `剩餘${label} ${remaining} 堂`;
+function remainingPreviewText(label, remaining, unit = '堂') {
+  if (remaining == null) return `未有已購${label}，不顯示剩餘${unit}`;
+  return `剩餘${label} ${remaining} ${unit}`;
 }
 
 function optionalFormCount(value) {
@@ -929,6 +1017,8 @@ async function openStudentEditor(studentId) {
   form.elements.usedInstructorLessons.value = student.usedInstructorLessons ?? '';
   form.elements.purchasedPracticeLessons.value = student.purchasedPracticeLessons ?? '';
   form.elements.usedPracticeLessons.value = student.usedPracticeLessons ?? '';
+  form.elements.purchasedExamRentals.value = student.purchasedExamRentals ?? '';
+  form.elements.usedExamRentals.value = student.usedExamRentals ?? '';
   form.elements.purchasedLessons.value = student.purchasedLessons ?? 0;
   form.elements.usedLessons.value = student.usedLessons ?? 0;
   updateStudentRemainingPreview();
@@ -961,6 +1051,14 @@ async function saveStudent(input) {
     payload.usedInstructorLessons = optionalFormCount(input.usedInstructorLessons) ?? 0;
     payload.usedPracticeLessons = optionalFormCount(input.usedPracticeLessons) ?? 0;
   }
+  const examPurchased = optionalFormCount(input.purchasedExamRentals);
+  const examUsed = optionalFormCount(input.usedExamRentals);
+  if (examPurchased != null) {
+    payload.purchasedExamRentals = examPurchased;
+    payload.usedExamRentals = examUsed ?? 0;
+  } else if (examUsed != null) {
+    payload.usedExamRentals = examUsed;
+  }
   await api(`/api/students/${encodeURIComponent(studentId)}`, {
     method: 'POST',
     body: JSON.stringify(payload),
@@ -990,6 +1088,13 @@ function updateStudentRemainingPreview() {
   const practiceRemaining = splitReady
     ? remainingFromCounts(practicePurchased, optionalFormCount(form.elements.usedPracticeLessons.value) ?? 0)
     : null;
+  const examPurchased = optionalFormCount(form.elements.purchasedExamRentals.value);
+  const examRemaining = splitReady
+    ? remainingFromCounts(
+        examPurchased ?? 1,
+        optionalFormCount(form.elements.usedExamRentals.value) ?? 0
+      )
+    : null;
   const combinedRemaining = remainingFromCounts(
     form.elements.purchasedLessons.value,
     form.elements.usedLessons.value
@@ -998,6 +1103,7 @@ function updateStudentRemainingPreview() {
   if (!boughtPackage) {
     setRemainingPreview('[data-instructor-remaining-preview]', '未買套餐，不顯示套餐剩餘堂數', true);
     setRemainingPreview('[data-practice-remaining-preview]', '未買套餐，不顯示套餐剩餘堂數', true);
+    setRemainingPreview('[data-exam-rental-remaining-preview]', '未買套餐，不顯示套餐剩餘次數', true);
   } else if (!splitReady) {
     setRemainingPreview(
       '[data-instructor-remaining-preview]',
@@ -1006,6 +1112,11 @@ function updateStudentRemainingPreview() {
     );
     setRemainingPreview(
       '[data-practice-remaining-preview]',
+      '已買套餐，尚未分開導師堂／考試技巧練習',
+      true
+    );
+    setRemainingPreview(
+      '[data-exam-rental-remaining-preview]',
       '已買套餐，尚未分開導師堂／考試技巧練習',
       true
     );
@@ -1019,6 +1130,11 @@ function updateStudentRemainingPreview() {
       '[data-practice-remaining-preview]',
       remainingPreviewText('考試技巧練習', practiceRemaining),
       practiceRemaining == null
+    );
+    setRemainingPreview(
+      '[data-exam-rental-remaining-preview]',
+      remainingPreviewText('考試當日車輛安排', examRemaining, '次'),
+      examRemaining == null
     );
   }
   setRemainingPreview(
@@ -1046,6 +1162,8 @@ function bindStudentEditor() {
     'usedInstructorLessons',
     'purchasedPracticeLessons',
     'usedPracticeLessons',
+    'purchasedExamRentals',
+    'usedExamRentals',
     'purchasedLessons',
     'usedLessons',
   ].forEach((name) => {
@@ -1114,7 +1232,9 @@ function renderStudents() {
               <button type="button" class="secondary" data-weather>天氣通知草稿</button>
               <button type="button" data-confirm>標記已確認</button>
               <button type="button" data-complete>標記已完成</button>
+              ${canModifyLesson(lesson) ? `<button type="button" class="secondary" data-no-show-lesson>標記缺席</button>` : ''}
               ${canModifyLesson(lesson) ? `<button type="button" class="danger" data-cancel-lesson>取消</button>` : ''}
+              <button type="button" class="danger" data-delete-lesson>刪除</button>
             </div>
             ${canModifyLesson(lesson)
               ? `<form class="reschedule-form card-reschedule-form" data-reschedule-form hidden>
@@ -1179,14 +1299,46 @@ async function draftNotice(lessonId, noticeType) {
 }
 
 async function updateLessonStatus(lessonId, status) {
+  const lesson = state.data?.lessons?.find((item) => item.id === lessonId);
   const reason = status === 'cancelled' ? window.prompt('取消原因（必填）') : '';
   if (status === 'cancelled' && !reason) return;
+  const payload = { status, reason };
+  if (status === 'cancelled' && lesson?.packageEntitlementDeducted) {
+    const refund = window.confirm(
+      '呢堂已扣套餐剩餘。要退返 1 堂／次嗎？\n\n確定＝退返\n取消＝照計，唔退返'
+    );
+    payload.keepPackageCount = !refund;
+  }
   try {
     await api(`/api/lessons/${lessonId}/status`, {
       method: 'POST',
-      body: JSON.stringify({ status, reason }),
+      body: JSON.stringify(payload),
     });
-    notice(status === 'cancelled' ? '課堂已取消。' : `課堂已標記為 ${status}。`);
+    notice(
+      status === 'cancelled'
+        ? payload.keepPackageCount
+          ? '課堂已取消，套餐堂數照計、唔退返。'
+          : '課堂已取消。'
+        : status === 'no_show'
+          ? '課堂已標記為缺席，套餐堂數照計。'
+          : `課堂已標記為 ${status}。`
+    );
+    await load();
+  } catch (error) {
+    notice(error.message, true);
+  }
+}
+
+async function deleteScheduledLesson(lessonId) {
+  const lesson = state.data?.lessons?.find((item) => item.id === lessonId);
+  const deducted = Boolean(lesson?.packageEntitlementDeducted);
+  const confirmed = window.confirm(
+    deducted ? '確定刪除呢個課堂？已扣嘅套餐會退返 1 堂／次。' : '確定刪除呢個課堂？'
+  );
+  if (!confirmed) return;
+  try {
+    await api(`/api/lessons/${lessonId}/delete`, { method: 'POST' });
+    notice(deducted ? '課堂已刪除，套餐剩餘已退返。' : '課堂已刪除。');
     await load();
   } catch (error) {
     notice(error.message, true);
@@ -1234,6 +1386,8 @@ function bindLessonActions(root = document) {
   $$('[data-lesson-card]', root).forEach((card) => {
     const lessonId = card.dataset.lessonCard;
     $('[data-cancel-lesson]', card)?.addEventListener('click', () => updateLessonStatus(lessonId, 'cancelled'));
+    $('[data-no-show-lesson]', card)?.addEventListener('click', () => updateLessonStatus(lessonId, 'no_show'));
+    $('[data-delete-lesson]', card)?.addEventListener('click', () => deleteScheduledLesson(lessonId));
     bindRescheduleToggle(card, lessonId);
   });
 }
@@ -1831,6 +1985,7 @@ $('[data-token]').value = state.token;
 renderSession();
 bindDatedAlertsCollapse();
 bindStudentEditor();
+bindLessonFormPackageHints();
 
 const calendarNow = hongKongDateParts();
 state.calendarYear = Number(calendarNow.year);

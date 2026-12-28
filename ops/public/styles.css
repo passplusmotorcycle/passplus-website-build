@@ -321,6 +321,28 @@ th, td { padding: 0.8rem; text-align: left; border-bottom: 1px solid var(--line)
   font-weight: 700;
 }
 .student-remaining-note { margin: 0 0 0.85rem; }
+.package-remaining-hint {
+  margin: -0.2rem 0 0.9rem;
+  padding: 0.7rem 0.8rem;
+  color: var(--navy);
+  background: var(--green-light);
+  border-radius: 0.5rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.package-remaining-hint[hidden] { display: none; }
+.package-remaining-hint.is-empty {
+  color: var(--muted);
+  background: var(--paper);
+  font-weight: 700;
+}
+.package-remaining-hint p { margin: 0; }
+.package-remaining-hint ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.15rem;
+}
+.package-remaining-hint li { font-weight: 800; }
+.package-remaining-hint strong { font-size: 1.15rem; }
 .empty { padding: 2rem; text-align: center; color: var(--muted); background: var(--white); border: 1px dashed var(--line); }
 .today-section { margin-bottom: 1.5rem; padding: 1.15rem; background: var(--navy); color: var(--white); border-radius: 0.75rem; }
 .today-section .empty { color: #d9e1e8; background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.2); }

@@ -6,6 +6,12 @@ import {
   priceSnapshot,
   validateRequired,
 } from './domain.js';
+import {
+  applyPackageEntitlementOnCancel,
+  assertPackageLessonAllowed,
+  deductPackageEntitlement,
+  refundPackageEntitlement,
+} from './packageEntitlements.js';
 import { proposeAvailableSlots, schedulingConflicts } from './scheduling.js';
 
 const ESCALATION_PATTERNS = [
@@ -144,6 +150,7 @@ function formatConflictResources(conflicts) {
 export function createConfirmedLesson(data, input, actor = 'human-admin') {
   validateRequired(input, ['studentId', 'lessonType', 'locationId', 'scheduledStart']);
   const { student, location, instructorId, vehicleId } = resolveLessonResources(data, input);
+  assertPackageLessonAllowed(student, input.lessonType);
   const scheduledStart = new Date(input.scheduledStart).toISOString();
   if (!Number.isFinite(new Date(scheduledStart).getTime())) {
     throw new Error('scheduledStart must be a valid ISO date');
@@ -174,6 +181,8 @@ export function createConfirmedLesson(data, input, actor = 'human-admin') {
     );
   }
 
+  deductPackageEntitlement(data, lesson);
+
   return {
     lesson,
     agentRun: {
@@ -183,7 +192,11 @@ export function createConfirmedLesson(data, input, actor = 'human-admin') {
       status: 'executed',
       lessonId: lesson.id,
       createdAt: lesson.createdAt,
-      metadata: { skippedApproval: true, messageSent: false },
+      metadata: {
+        skippedApproval: true,
+        messageSent: false,
+        packageEntitlementDeducted: Boolean(lesson.packageEntitlementDeducted),
+      },
     },
   };
 }
@@ -191,6 +204,7 @@ export function createConfirmedLesson(data, input, actor = 'human-admin') {
 export function draftSchedulingProposal(data, input) {
   validateRequired(input, ['studentId', 'lessonType', 'locationId', 'preferredStart']);
   const { student, location, instructorId, vehicleId } = resolveLessonResources(data, input);
+  assertPackageLessonAllowed(student, input.lessonType);
 
   const request = {
     studentId: input.studentId,
@@ -414,11 +428,6 @@ export function approveWorkflow(data, workflowId, input, actor) {
   }
 
   const now = new Date().toISOString();
-  workflow.status = 'approved';
-  workflow.approvedBy = actor;
-  workflow.approvedAt = now;
-  workflow.updatedAt = now;
-  workflow.draftContent = input.draftContent?.trim() || workflow.draftContent;
   const lesson = data.lessons.find((item) => item.id === workflow.entityId) ?? null;
 
   if (workflow.type === 'schedule_lesson' || workflow.type === 'reschedule_lesson') {
@@ -433,11 +442,18 @@ export function approveWorkflow(data, workflowId, input, actor) {
       const resources = [...new Set(conflicts.map((conflict) => conflict.resource))].join(', ');
       throw new Error(`Schedule now conflicts with: ${resources}`);
     }
+    deductPackageEntitlement(data, lesson);
     workflow.selectedSlot = selectedSlot;
     lesson.scheduledStart = selectedSlot;
     lesson.status = 'approved';
     lesson.updatedAt = now;
   }
+
+  workflow.status = 'approved';
+  workflow.approvedBy = actor;
+  workflow.approvedAt = now;
+  workflow.updatedAt = now;
+  workflow.draftContent = input.draftContent?.trim() || workflow.draftContent;
 
   return { workflow, lesson };
 }
@@ -495,4 +511,48 @@ export function rescheduleConfirmedLesson(data, lessonId, input) {
   if (lesson.status === 'approved') lesson.status = 'confirmed';
   lesson.updatedAt = new Date().toISOString();
   return lesson;
+}
+
+export function updateLessonRecordStatus(data, lessonId, input) {
+  const lesson = data.lessons.find((item) => item.id === lessonId);
+  if (!lesson) throw new Error('Lesson not found');
+  if (lesson.status === 'pending_approval') {
+    throw new Error('Approve the scheduling workflow before changing lesson status');
+  }
+
+  const previousStatus = lesson.status;
+  lesson.status = input.status;
+  lesson.statusReason = input.reason?.trim() ?? '';
+  lesson.updatedAt = new Date().toISOString();
+
+  if (input.status === 'cancelled') {
+    const keepPackageCount = input.keepPackageCount === true;
+    lesson.keepPackageCountOnCancel = keepPackageCount;
+    applyPackageEntitlementOnCancel(data, lesson, keepPackageCount);
+  } else if (['confirmed', 'completed', 'no_show'].includes(input.status)) {
+    if (previousStatus === 'cancelled' && !lesson.packageEntitlementDeducted) {
+      deductPackageEntitlement(data, lesson);
+    }
+  }
+
+  return lesson;
+}
+
+export function deleteLesson(data, lessonId) {
+  const index = data.lessons.findIndex((item) => item.id === lessonId);
+  if (index < 0) throw new Error('Lesson not found');
+  const lesson = data.lessons[index];
+  const packageEntitlementRefunded = refundPackageEntitlement(data, lesson);
+  data.lessons.splice(index, 1);
+
+  const now = new Date().toISOString();
+  for (const workflow of data.workflowTasks ?? []) {
+    if (workflow.entityId !== lessonId || workflow.status !== 'pending_approval') continue;
+    workflow.status = 'rejected';
+    workflow.rejectionReason = '課堂已刪除';
+    workflow.rejectedAt = now;
+    workflow.updatedAt = now;
+  }
+
+  return { ...lesson, packageEntitlementRefunded };
 }

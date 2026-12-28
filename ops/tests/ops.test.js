@@ -803,6 +803,7 @@ test('combined purchased lessons are not treated as a type split', () => {
     split: false,
     instructor: null,
     practice: null,
+    examRental: null,
   });
   assert.equal(remainingLessons(combinedOnly), 5);
 
@@ -821,6 +822,7 @@ test('combined purchased lessons are not treated as a type split', () => {
     split: false,
     instructor: null,
     practice: null,
+    examRental: null,
   });
 
   const packageStudent = { ...splitWithoutPackage, boughtPackage: true };
@@ -830,7 +832,9 @@ test('combined purchased lessons are not treated as a type split', () => {
     split: true,
     instructor: 3,
     practice: 3,
+    examRental: 1,
   });
+  assert.equal(packageStudent.purchasedExamRentals, undefined);
   assert.equal(
     remainingLessonsByType({
       boughtPackage: true,
@@ -873,6 +877,7 @@ test('bootstrap exposes remaining lessons for students with a purchased count', 
   assert.equal(payload.students[0].hasLessonTypeSplit, false);
   assert.equal(payload.students[0].remainingInstructorLessons, null);
   assert.equal(payload.students[0].remainingPracticeLessons, null);
+  assert.equal(payload.students[0].remainingExamRentals, null);
   assert.equal(payload.students[0].purchasedInstructorLessons, undefined);
   assert.equal(payload.students[0].boughtPackage, false);
   assert.equal(payload.students[0].hasBoughtPackage, false);
@@ -943,6 +948,7 @@ test('staff can record 導師堂 and 考試技巧練習 counts without splitting
   assert.equal(updatedBody.boughtPackage, false);
   assert.equal(updatedBody.remainingInstructorLessons, null);
   assert.equal(updatedBody.remainingPracticeLessons, null);
+  assert.equal(updatedBody.remainingExamRentals, null);
 
   const marked = await fetch(`${base}/api/students/student-1`, {
     method: 'POST',
@@ -956,6 +962,8 @@ test('staff can record 導師堂 and 考試技巧練習 counts without splitting
   assert.equal(markedBody.usedLessons, 0);
   assert.equal(markedBody.remainingInstructorLessons, 3);
   assert.equal(markedBody.remainingPracticeLessons, 3);
+  assert.equal(markedBody.remainingExamRentals, 1);
+  assert.equal(markedBody.purchasedExamRentals, undefined);
 
   const persisted = store.find('students', 'student-1');
   assert.equal(persisted.purchasedLessons, 4);
@@ -1021,6 +1029,7 @@ test('completing a lesson does not reduce remaining lessons', async (t) => {
     split: true,
     instructor: 3,
     practice: 3,
+    examRental: 1,
   });
 });
 
@@ -1058,8 +1067,13 @@ test('OPS dashboard dated alerts block is collapsible on mobile', async (t) => {
   assert.match(html, /purchasedPracticeLessons/);
   assert.match(html, /data-instructor-remaining-preview/);
   assert.match(html, /data-practice-remaining-preview/);
+  assert.match(html, /data-exam-rental-remaining-preview/);
+  assert.match(html, /空＝套餐內含 1/);
+  assert.match(html, /data-package-remaining/);
   assert.match(html, /合併紀錄（舊資料，不會自動拆開）/);
-  assert.match(html, /考試當日車輛安排唔計剩餘堂數/);
+  assert.match(html, /套餐 \$0 項目/);
+  assert.match(html, /套餐內含 1 次/);
+  assert.match(html, /已用數量只作人手更正/);
   assert.doesNotMatch(html, /租車/);
   assert.doesNotMatch(html, /自行/);
   assert.doesNotMatch(html, /自練/);
@@ -1069,10 +1083,17 @@ test('OPS dashboard dated alerts block is collapsible on mobile', async (t) => {
   assert.match(js, /剩餘\$\{label\}/);
   assert.match(js, /'導師堂'/);
   assert.match(js, /'考試技巧練習'/);
+  assert.match(js, /'考試當日車輛安排'/);
+  assert.match(js, /keepPackageCount/);
+  assert.match(js, /照計，唔退返/);
+  assert.match(js, /\/api\/lessons\/\$\{lessonId\}\/delete/);
   assert.match(js, /尚未分開導師堂／考試技巧練習/);
   assert.match(js, /未買套餐/);
   assert.match(js, /已買套餐/);
   assert.match(js, /boughtPackage/);
+  assert.match(js, /data-delete-lesson/);
+  assert.match(js, /data-no-show-lesson/);
+  assert.match(js, /data-package-remaining/);
   assert.doesNotMatch(js, /租車/);
   assert.doesNotMatch(js, /自練/);
   assert.match(css, /\.student-card/);
@@ -1081,6 +1102,7 @@ test('OPS dashboard dated alerts block is collapsible on mobile', async (t) => {
   assert.match(css, /\.student-card p\.student-remaining/);
   assert.match(css, /\.student-type-fieldset/);
   assert.match(css, /\.student-package-toggle/);
+  assert.match(css, /\.package-remaining-hint/);
   assert.match(html, /STANDING ROUTE NOTICES/);
   assert.match(html, /不會自動發送/);
   assert.doesNotMatch(html, /src="\/src\//);
