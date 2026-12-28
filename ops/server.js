@@ -8,6 +8,7 @@ import {
   agentRegistry,
   approveWorkflow,
   createConfirmedLesson,
+  deleteLesson,
   draftLessonReminders,
   draftOperationalNotice,
   draftRescheduleProposal,
@@ -15,6 +16,7 @@ import {
   rejectWorkflow,
   rescheduleConfirmedLesson,
   updateLessonNotes,
+  updateLessonRecordStatus,
 } from './lib/agents.js';
 import {
   assertEnum,
@@ -89,6 +91,7 @@ function publicStudent(student) {
     hasLessonTypeSplit: hasLessonTypeSplit(student),
     remainingInstructorLessons: byType.instructor,
     remainingPracticeLessons: byType.practice,
+    remainingExamRentals: byType.examRental,
   };
 }
 
@@ -104,6 +107,8 @@ const STUDENT_UPDATE_FIELDS = [
   'usedInstructorLessons',
   'purchasedPracticeLessons',
   'usedPracticeLessons',
+  'purchasedExamRentals',
+  'usedExamRentals',
 ];
 
 function parseNonNegativeInteger(value, field) {
@@ -150,6 +155,22 @@ function applyLessonTypeCounts(student, input) {
     : 0;
 }
 
+function applyExamRentalCounts(student, input) {
+  if (isCountProvided(input.purchasedExamRentals)) {
+    student.purchasedExamRentals = parseNonNegativeInteger(
+      input.purchasedExamRentals,
+      'purchasedExamRentals'
+    );
+    student.usedExamRentals = isCountProvided(input.usedExamRentals)
+      ? parseNonNegativeInteger(input.usedExamRentals, 'usedExamRentals')
+      : 0;
+    return;
+  }
+  if (isCountProvided(input.usedExamRentals)) {
+    student.usedExamRentals = parseNonNegativeInteger(input.usedExamRentals, 'usedExamRentals');
+  }
+}
+
 function applyStudentUpdate(student, input) {
   if (input.name !== undefined) {
     const name = String(input.name).trim();
@@ -179,6 +200,7 @@ function applyStudentUpdate(student, input) {
     student.boughtPackage = parseBoolean(input.boughtPackage, 'boughtPackage');
   }
   applyLessonTypeCounts(student, input);
+  applyExamRentalCounts(student, input);
   student.updatedAt = new Date().toISOString();
   return student;
 }
@@ -659,16 +681,37 @@ export async function createOpsServer(options = {}) {
         if (input.status === 'cancelled' && !input.reason?.trim()) {
           throw new Error('Cancellation reason is required');
         }
+        const keepPackageCount =
+          input.keepPackageCount === undefined ? false : parseBoolean(input.keepPackageCount, 'keepPackageCount');
         const value = await store.transact(actor(req), 'lesson.status', (data) => {
-          const lesson = data.lessons.find((item) => item.id === lessonStatusId);
-          if (!lesson) throw new Error('Lesson not found');
-          if (lesson.status === 'pending_approval') {
-            throw new Error('Approve the scheduling workflow before changing lesson status');
-          }
-          lesson.status = input.status;
-          lesson.statusReason = input.reason?.trim() ?? '';
-          lesson.updatedAt = new Date().toISOString();
-          return { entityType: 'lesson', entityId: lesson.id, value: lesson };
+          const lesson = updateLessonRecordStatus(data, lessonStatusId, {
+            ...input,
+            keepPackageCount,
+          });
+          return {
+            entityType: 'lesson',
+            entityId: lesson.id,
+            value: lesson,
+            metadata: {
+              status: lesson.status,
+              keepPackageCount: lesson.status === 'cancelled' ? keepPackageCount : undefined,
+              packageEntitlementDeducted: Boolean(lesson.packageEntitlementDeducted),
+            },
+          };
+        });
+        return json(res, 200, value);
+      }
+
+      const lessonDeleteId = routeId(pathname, /^\/api\/lessons\/([^/]+)\/delete$/);
+      if (req.method === 'POST' && lessonDeleteId) {
+        const value = await store.transact(actor(req), 'lesson.delete', (data) => {
+          const lesson = deleteLesson(data, lessonDeleteId);
+          return {
+            entityType: 'lesson',
+            entityId: lesson.id,
+            value: lesson,
+            metadata: { packageEntitlementRefunded: Boolean(lesson.packageEntitlementRefunded) },
+          };
         });
         return json(res, 200, value);
       }

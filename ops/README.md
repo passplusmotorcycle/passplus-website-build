@@ -100,18 +100,19 @@ Approval never sends a message. Escalated workflows require an extra explicit co
 | `POST /api/agent/operations/draft-notice` | Weather, late, cancellation, or vehicle-change draft |
 | `POST /api/workflows/:id/approve` | Human approval; never sends |
 | `POST /api/workflows/:id/reject` | Human rejection with a reason |
-| `POST /api/lessons/:id/status` | Human records confirmed/completed/cancelled/no-show |
+| `POST /api/lessons/:id/status` | Human records confirmed/completed/cancelled/no-show; cancel may keep package count (`keepPackageCount`) |
+| `POST /api/lessons/:id/delete` | Remove a lesson; refunds a deducted package entitlement |
 
 ## Unified data dictionary
 
 | Entity | Operational purpose | Essential fields |
 |---|---|---|
-| Student | Identity and journey | name, WhatsApp, language, licensing stage, boughtPackage (已買套餐, never inferred from counts), combined purchased/used lessons, plus optional 導師堂 / 考試技巧練習 purchased/used (package remaining per type only when boughtPackage is true; old combined counts are never auto-split; completing a lesson does not auto-decrement; 考試當日車輛安排 is not a remaining lesson) |
+| Student | Identity and journey | name, WhatsApp, language, licensing stage, boughtPackage (已買套餐, never inferred from counts), combined purchased/used lessons, plus optional 導師堂 / 考試技巧練習 purchased/used (package remaining per type only when boughtPackage is true; old combined counts are never auto-split). 考試當日車輛安排 is its own package entitlement: if purchased is unset, the core package includes 1. $0 package calendar items auto-decrement used counts; paid lessons and old calendar items do not. Manual used counts remain a correction. |
 | Instructor | Availability resource | languages, default locations, active |
 | Location | Conflict resource | Tin Kwong Road / So Kon Po, type, bilingual labels |
 | OperationalNotice | Standing So Kon Po alert / check playbook | locationIds, bilingual title/body, checkHow/When, sources, cadence; only closures + learner bans |
 | Vehicle | Rental/training resource | code, model, location, availability |
-| Lesson | Schedule and package usage | student, type, resources, start, duration, price snapshot, status |
+| Lesson | Schedule and package usage | student, type, resources, start, duration, price snapshot, status, packageEntitlementDeducted (only $0 package items added after this change) |
 | Exam | Countdown and rental coordination | student, part, date, status |
 | Payment | Admin follow-up | student, amount, method, quoted/invoiced/paid |
 | WorkflowTask | Human approval gate | draft, slots, escalation, status, approver timestamps |

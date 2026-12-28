@@ -143,7 +143,7 @@ export function buildAccountingReport(data, options = {}) {
     generatedAt: now.toISOString(),
     month,
     timezone: 'Asia/Hong_Kong',
-    note: '課堂金額取自排堂時嘅收費快照。已完成＝已實現；已確認／已批准＝未上堂預訂；取消同缺席分開計。付款紀錄係另外人手登記，唔會自動跟課堂。',
+    note: '課堂金額取自排堂時嘅收費快照。套餐 $0 課堂係已付套餐內含，金額為 0，唔當新收入。已完成＝已實現；已確認／已批准＝未上堂預訂；取消同缺席分開計。付款紀錄係另外人手登記，唔會自動跟課堂。',
     totals,
     byLessonType,
     byLocation,

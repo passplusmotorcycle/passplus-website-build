@@ -140,6 +140,7 @@
             <h2>2. 直接新增已確認課堂</h2>
             <p class="footnote">課堂後現場約時間用此表單。即時入日曆，毋須批准，亦不會發 WhatsApp。考試當日車輛安排只顯示你輸入嘅時間。</p>
             <label>學員<select name="studentId" data-student-select required></select></label>
+            <div class="package-remaining-hint" data-package-remaining hidden></div>
             <label>課堂<select name="lessonType" data-lesson-type required></select></label>
             <label>地點<select name="locationId" data-location required></select></label>
             <div class="location-notices" data-location-notices hidden></div>
@@ -160,6 +161,7 @@
           <p class="footnote">適合未見面、要先發訊息確認嘅查詢。會建立待批准草稿。</p>
           <div class="grid-two">
             <label>學員<select name="studentId" data-student-select required></select></label>
+            <div class="package-remaining-hint" data-package-remaining hidden></div>
             <label>課堂<select name="lessonType" data-lesson-type required></select></label>
             <label>地點<select name="locationId" data-location required></select></label>
             <div class="location-notices" data-location-notices hidden></div>
@@ -280,7 +282,7 @@
               <input name="boughtPackage" type="checkbox" value="true" />
               <span>已買套餐</span>
             </label>
-            <p class="footnote student-remaining-note">只有已買套餐嘅學員先顯示導師堂／考試技巧練習剩餘堂數。核心套餐係 4 堂導師堂＋3 堂考試技巧練習＋考試當日車輛安排。考試當日車輛安排唔計剩餘堂數。請同時填兩種已購堂數；空住即尚未分開種類。完成課堂唔會自動扣減，請手動更新已用堂數。</p>
+            <p class="footnote student-remaining-note">只有已買套餐、並且已分開導師堂／考試技巧練習已購堂數嘅學員，先可以用套餐 $0 課堂。核心套餐係 4 堂導師堂＋3 堂考試技巧練習＋考試當日車輛安排。套餐 $0 項目（導師堂、考試技巧練習、考試當日車輛安排）入到日曆就會自動扣剩餘；排堂草稿要批准之後先扣。已用數量只作人手更正。未填考試當日車輛安排已購數量時，套餐內含 1 次，唔會額外加。</p>
             <fieldset class="student-type-fieldset">
               <legend>導師堂</legend>
               <div class="grid-two student-lesson-counts">
@@ -296,6 +298,14 @@
                 <label>已用<input name="usedPracticeLessons" type="number" min="0" step="1" inputmode="numeric" /></label>
               </div>
               <p class="student-remaining-preview" data-practice-remaining-preview></p>
+            </fieldset>
+            <fieldset class="student-type-fieldset">
+              <legend>考試當日車輛安排</legend>
+              <div class="grid-two student-lesson-counts">
+                <label>已購<input name="purchasedExamRentals" type="number" min="0" step="1" inputmode="numeric" placeholder="空＝套餐內含 1" /></label>
+                <label>已用<input name="usedExamRentals" type="number" min="0" step="1" inputmode="numeric" placeholder="空＝0" /></label>
+              </div>
+              <p class="student-remaining-preview" data-exam-rental-remaining-preview></p>
             </fieldset>
             <fieldset class="student-type-fieldset student-combined-fieldset">
               <legend>合併紀錄（舊資料，不會自動拆開）</legend>

@@ -1,7 +1,12 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { mergeSeedDatedRouteAlerts, mergeSeedOperationalNotices, seedData } from './domain.js';
+import {
+  durationMinutesFor,
+  mergeSeedDatedRouteAlerts,
+  mergeSeedOperationalNotices,
+  seedData,
+} from './domain.js';
 
 function clone(value) {
   return structuredClone(value);
@@ -10,11 +15,16 @@ function clone(value) {
 function normalizeLessonDurations(data) {
   let changed = false;
   for (const lesson of data.lessons ?? []) {
-    if (lesson?.lessonType !== 'exam_rental') continue;
-    if (lesson.durationMinutes !== 0) {
-      lesson.durationMinutes = 0;
-      changed = true;
+    if (!lesson?.lessonType) continue;
+    let typedDuration;
+    try {
+      typedDuration = durationMinutesFor(lesson.lessonType);
+    } catch {
+      continue;
     }
+    if (typedDuration !== 0 || lesson.durationMinutes === 0) continue;
+    lesson.durationMinutes = 0;
+    changed = true;
   }
   return changed;
 }

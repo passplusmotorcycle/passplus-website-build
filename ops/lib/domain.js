@@ -52,6 +52,36 @@ export const lessonTypes = Object.freeze({
     needsVehicle: true,
     durationMinutes: 0,
   },
+  package_instructor: {
+    labelZh: '導師堂 $0（套餐）',
+    labelEn: 'Package instructor lesson $0',
+    priceHkd: 0,
+    needsInstructor: true,
+    needsVehicle: true,
+    durationMinutes: LESSON_DURATION_MINUTES,
+    internal: true,
+    packageEntitlement: 'instructor',
+  },
+  package_self_practice: {
+    labelZh: '考試技巧練習 $0（套餐）',
+    labelEn: 'Package exam technique practice $0',
+    priceHkd: 0,
+    needsInstructor: false,
+    needsVehicle: true,
+    durationMinutes: LESSON_DURATION_MINUTES,
+    internal: true,
+    packageEntitlement: 'practice',
+  },
+  package_exam_rental: {
+    labelZh: '考試當日車輛安排 $0（套餐）',
+    labelEn: 'Package exam-day motorcycle arrangement $0',
+    priceHkd: 0,
+    needsInstructor: false,
+    needsVehicle: true,
+    durationMinutes: 0,
+    internal: true,
+    packageEntitlement: 'examRental',
+  },
   instructor_500: {
     labelZh: '導師堂 $500（內部）',
     labelEn: 'Internal instructor lesson $500',
@@ -532,6 +562,8 @@ function asNonNegativeInteger(value) {
   return null;
 }
 
+export const CORE_PACKAGE_EXAM_RENTALS = pricing.packageIncludes.examRental;
+
 export const LESSON_COUNT_TYPES = Object.freeze([
   {
     id: 'instructor',
@@ -547,7 +579,27 @@ export const LESSON_COUNT_TYPES = Object.freeze([
     usedField: 'usedPracticeLessons',
     remainingField: 'remainingPracticeLessons',
   },
+  {
+    id: 'examRental',
+    labelZh: '考試當日車輛安排',
+    purchasedField: 'purchasedExamRentals',
+    usedField: 'usedExamRentals',
+    remainingField: 'remainingExamRentals',
+    defaultPurchasedWhenPackage: CORE_PACKAGE_EXAM_RENTALS,
+  },
 ]);
+
+export function packageEntitlementId(lessonType) {
+  return lessonTypes[lessonType]?.packageEntitlement ?? null;
+}
+
+export function isPackageLessonType(lessonType) {
+  return packageEntitlementId(lessonType) != null;
+}
+
+export function isExamDayArrangementType(lessonType) {
+  return lessonType === 'exam_rental' || lessonType === 'package_exam_rental';
+}
 
 function remainingForPurchased(purchased, used) {
   const purchasedCount = asNonNegativeInteger(purchased);
@@ -581,22 +633,37 @@ export function hasBoughtPackage(student) {
   return student?.boughtPackage === true;
 }
 
+function emptyRemainingByType(boughtPackage, split) {
+  return {
+    package: boughtPackage,
+    split,
+    instructor: null,
+    practice: null,
+    examRental: null,
+  };
+}
+
+function effectiveExamRentalPurchased(student) {
+  const stored = asNonNegativeInteger(student?.purchasedExamRentals);
+  if (stored != null) return stored;
+  return CORE_PACKAGE_EXAM_RENTALS;
+}
+
 /**
- * Remaining 導師堂 / 考試技巧練習. Null unless Tony marked 已買套餐 and that
- * type has a purchased count. Filled type counts alone do not create remaining.
+ * Remaining 導師堂 / 考試技巧練習 / 考試當日車輛安排.
+ * Null unless Tony marked 已買套餐 and that type has a purchased count.
+ * Filled type counts alone do not create remaining.
+ * Exam-day purchased defaults to the core package (1) when not stored; never more.
  */
 export function remainingLessonsByType(student) {
-  if (!hasBoughtPackage(student)) {
-    return { package: false, split: false, instructor: null, practice: null };
-  }
-  if (!hasLessonTypeSplit(student)) {
-    return { package: true, split: false, instructor: null, practice: null };
-  }
+  if (!hasBoughtPackage(student)) return emptyRemainingByType(false, false);
+  if (!hasLessonTypeSplit(student)) return emptyRemainingByType(true, false);
   return {
     package: true,
     split: true,
     instructor: remainingForPurchased(student.purchasedInstructorLessons, student.usedInstructorLessons),
     practice: remainingForPurchased(student.purchasedPracticeLessons, student.usedPracticeLessons),
+    examRental: remainingForPurchased(effectiveExamRentalPurchased(student), student.usedExamRentals),
   };
 }
 
