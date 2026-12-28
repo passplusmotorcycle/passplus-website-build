@@ -33,6 +33,13 @@ import {
   validateRequired,
 } from './lib/domain.js';
 import { buildAccountingReport } from './lib/accounting.js';
+import {
+  buildCalendarFeed,
+  buildCalendarSubscription,
+  calendarFeedConfigured,
+  listUpcomingCalendarItems,
+  requestOrigin,
+} from './lib/calendarFeed.js';
 import { buildDailyBrief, buildPilotMetrics } from './lib/scheduling.js';
 
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
@@ -210,6 +217,14 @@ function routeId(pathname, pattern) {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
+function calendarPathToken(pathname) {
+  const match = pathname.match(/^\/calendar\/([^/]+)$/);
+  if (!match) return null;
+  let token = decodeURIComponent(match[1]);
+  if (token.toLowerCase().endsWith('.ics')) token = token.slice(0, -4);
+  return token;
+}
+
 function createEntity(input, required, extra = {}) {
   validateRequired(input, required);
   const now = new Date().toISOString();
@@ -253,9 +268,27 @@ export async function createOpsServer(options = {}) {
       options.dataFile ?? process.env.OPS_DATA_FILE ?? path.join(moduleDir, 'data', 'ops.json')
     ).init());
   const adminToken = options.adminToken ?? process.env.OPS_ADMIN_TOKEN ?? '';
+  const calendarToken = options.calendarToken ?? process.env.OPS_CALENDAR_TOKEN ?? '';
+  const publicOrigin = options.publicOrigin ?? process.env.OPS_PUBLIC_URL ?? '';
 
   if (process.env.NODE_ENV === 'production' && !adminToken) {
     throw new Error('OPS_ADMIN_TOKEN is required in production');
+  }
+
+  function sendCalendarFeed(req, res, providedToken) {
+    const configured = calendarFeedConfigured(calendarToken, adminToken);
+    if (!configured.ok || !providedToken || !secureEqual(providedToken, calendarToken)) {
+      return json(res, 401, { error: 'Calendar secret required' });
+    }
+    const body = buildCalendarFeed(store.snapshot());
+    res.writeHead(200, {
+      'Content-Type': 'text/calendar; charset=utf-8',
+      'Content-Disposition': 'inline; filename="passplus.ics"',
+      'Cache-Control': 'no-store, max-age=0',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    if (req.method === 'HEAD') return res.end();
+    return res.end(body);
   }
 
   return http.createServer(async (req, res) => {
@@ -266,6 +299,12 @@ export async function createOpsServer(options = {}) {
       if (pathname === '/health') {
         return json(res, 200, { ok: true, service: 'passplus-ops' });
       }
+
+      const feedToken = calendarPathToken(pathname);
+      if (feedToken !== null && (req.method === 'GET' || req.method === 'HEAD')) {
+        return sendCalendarFeed(req, res, feedToken);
+      }
+
       if (!pathname.startsWith('/api/')) {
         if (await serveStatic(pathname, res)) return;
         return json(res, 404, { error: 'Not found' });
@@ -273,6 +312,24 @@ export async function createOpsServer(options = {}) {
       if (!authorized(req, adminToken)) {
         res.setHeader('WWW-Authenticate', 'Bearer');
         return json(res, 401, { error: 'Admin token required' });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/calendar-subscription') {
+        const subscription = buildCalendarSubscription({
+          calendarToken,
+          adminToken,
+          origin: requestOrigin(req, publicOrigin),
+        });
+        return json(res, 200, {
+          ...subscription,
+          preview: listUpcomingCalendarItems(store.snapshot()).map((item) => ({
+            kind: item.kind,
+            title: item.title,
+            when: item.previewWhen,
+            location: item.location,
+            draft: item.draft,
+          })),
+        });
       }
 
       if (req.method === 'GET' && pathname === '/api/bootstrap') {
