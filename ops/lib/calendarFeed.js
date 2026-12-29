@@ -24,8 +24,64 @@ function locationLabel(data, locationId) {
   return data.locations.find((location) => location.id === locationId)?.labelZh || '';
 }
 
-function lessonTypeLabel(lessonType) {
-  return lessonTypes[lessonType]?.labelZh ?? String(lessonType ?? '');
+const INSTRUCTOR_KIND_TYPES = new Set([
+  'instructor',
+  'grand_opening_special',
+  'package_instructor',
+  'instructor_500',
+  'instructor_800',
+]);
+const PRACTICE_KIND_TYPES = new Set(['self_practice', 'package_self_practice', 'self_practice_250']);
+const EXAM_DAY_KIND_TYPES = new Set(['exam_rental', 'package_exam_rental']);
+
+const LESSON_KIND_LABEL = Object.freeze({
+  instructor: '導師堂',
+  grand_opening_special: '導師堂',
+  package_instructor: '導師堂',
+  instructor_500: '導師堂',
+  instructor_800: '導師堂',
+  self_practice: '考試技巧練習',
+  package_self_practice: '考試技巧練習',
+  self_practice_250: '考試技巧練習',
+  exam_rental: '考試當日車輛安排',
+  package_exam_rental: '考試當日車輛安排',
+  mock_test: '模擬考試堂',
+  consultation: '考牌諮詢',
+});
+
+const LESSON_TITLE_TRAILER = Object.freeze({
+  grand_opening_special: '新張特別',
+  package_instructor: '套餐',
+  package_self_practice: '套餐',
+  package_exam_rental: '套餐',
+  instructor_500: '$500 內部',
+  instructor_800: '$800 內部',
+  self_practice_250: '$250 內部',
+});
+
+function lessonKindLabel(lessonType) {
+  if (LESSON_KIND_LABEL[lessonType]) return LESSON_KIND_LABEL[lessonType];
+  if (INSTRUCTOR_KIND_TYPES.has(lessonType)) return '導師堂';
+  if (PRACTICE_KIND_TYPES.has(lessonType)) return '考試技巧練習';
+  if (EXAM_DAY_KIND_TYPES.has(lessonType)) return '考試當日車輛安排';
+  const raw = lessonTypes[lessonType]?.labelZh ?? String(lessonType ?? '課堂');
+  return raw.replace(/\s*\$[\d,]+.*$/, '').replace(/\s*（套餐）$/, '').trim() || '課堂';
+}
+
+function withDetail(name, detail) {
+  return detail ? `${name}（${detail}）` : name;
+}
+
+export function calendarLessonTitle({ lessonType, studentName, draft = false }) {
+  const kind = lessonKindLabel(lessonType);
+  const who = `${draft ? '【草稿】' : ''}${studentName || '未命名學員'}`;
+  return `PassPlus ${kind} · ${withDetail(who, LESSON_TITLE_TRAILER[lessonType] ?? '')}`;
+}
+
+export function calendarExamTitle({ studentName, part = '' }) {
+  const who = studentName || '未命名學員';
+  const examPart = String(part ?? '').trim();
+  return `PassPlus 考試 · ${withDetail(who, examPart)}`;
 }
 
 function lessonDurationMinutes(lesson) {
@@ -187,7 +243,11 @@ export function listUpcomingCalendarItems(data, now = new Date()) {
     const end = new Date(start.getTime() + lessonDurationMinutes(lesson) * 60_000);
     if (end.getTime() < dayStart.getTime()) continue;
     const draft = isDraftLessonStatus(lesson.status);
-    const title = `${draft ? '【草稿】' : ''}${studentName(data, lesson.studentId)} · ${lessonTypeLabel(lesson.lessonType)}`;
+    const title = calendarLessonTitle({
+      lessonType: lesson.lessonType,
+      studentName: studentName(data, lesson.studentId),
+      draft,
+    });
     const location = locationLabel(data, lesson.locationId);
     items.push({
       kind: 'lesson',
@@ -216,8 +276,10 @@ export function listUpcomingCalendarItems(data, now = new Date()) {
     } else if (schedule.start.getTime() < dayStart.getTime()) {
       continue;
     }
-    const part = String(exam.part ?? '').trim();
-    const title = `${studentName(data, exam.studentId)} · 考試${part ? `（${part}）` : ''}`;
+    const title = calendarExamTitle({
+      studentName: studentName(data, exam.studentId),
+      part: exam.part,
+    });
     const end = schedule.allDay
       ? new Date(schedule.start.getTime() + 24 * 60 * 60_000)
       : new Date(schedule.start.getTime() + MARKER_DURATION_MINUTES * 60_000);
