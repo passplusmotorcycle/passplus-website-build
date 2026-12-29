@@ -47,10 +47,12 @@ npm run ops:start
 Enter the admin token in the dashboard. It is held in browser `localStorage` on that device for about
 180 days.
 
-The calendar subscription feed is a separate secret (`OPS_CALENDAR_TOKEN`). It must not be the admin
-token. Copy the HTTPS URL from the **手機日曆** tab and subscribe once in iPhone Calendar or Android
-calendar. The calendar name is `PassPlus` so it can have its own colour. iPhone typically ignores the
-feed colour and lets you pick green on the phone; per-event colours are not supported on iPhone.
+The calendar subscription feeds use a separate secret (`OPS_CALENDAR_TOKEN`). It must not be the admin
+token. There are two private ICS calendars because iPhone colours a whole subscribed calendar, not
+individual events: `PassPlus 導師堂` (green lessons; the existing `/calendar/<token>.ics` URL) and
+`PassPlus 考試` (blue exams; `/calendar/<token>/exams.ics`). Copy both HTTPS URLs from the **手機日曆**
+tab. iPhone typically ignores the feed colour — pick green for lessons and blue for exams on the
+phone. Do not put exams on both calendars.
 
 Data defaults to `ops/data/ops.json`. Override it with `OPS_DATA_FILE`. The file is written
 atomically and must be placed on encrypted persistent storage in production.
@@ -80,8 +82,8 @@ instance.
 Required production controls:
 
 1. Set a long random `OPS_ADMIN_TOKEN`; production refuses to start without it.
-2. Set a different long random `OPS_CALENDAR_TOKEN` for the private ICS feed. Do not put the admin
-   token in the calendar URL. Treat the subscription URL as a secret (it contains student names and times).
+2. Set a different long random `OPS_CALENDAR_TOKEN` for the private ICS feeds. Do not put the admin
+   token in the calendar URLs. Treat both subscription URLs as secrets (they contain student names and times).
 3. Restrict the ops hostname to staff (VPN, access proxy, or private network is preferred).
 4. Do not reuse the public website domain or GitHub Pages deployment.
 5. Collect only operationally necessary customer data and define a deletion schedule.

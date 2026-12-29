@@ -1753,49 +1753,50 @@ function phoneCalendarReasonMessage(reason) {
   return '日曆訂閱尚未可用。';
 }
 
+function phoneCalendarFeedUrl(sub, feedId) {
+  if (feedId === 'exams') return sub?.exams?.httpsUrl || '';
+  return sub?.lessons?.httpsUrl || sub?.httpsUrl || '';
+}
+
 function renderPhoneCalendar() {
-  const urlInput = $('[data-phone-calendar-url]');
+  const lessonsInput = $('[data-phone-calendar-url="lessons"]');
+  const examsInput = $('[data-phone-calendar-url="exams"]');
   const status = $('[data-phone-calendar-status]');
   const list = $('[data-phone-preview-list]');
   const dateLabel = $('[data-phone-preview-date]');
-  if (!urlInput || !status || !list) return;
+  if (!lessonsInput || !examsInput || !status || !list) return;
 
   const sub = state.calendarSubscription;
   if (!sub) {
     status.className = 'phone-calendar-status is-warn';
     status.textContent = '登入後先顯示訂閱連結。';
-    urlInput.value = '';
+    lessonsInput.value = '';
+    examsInput.value = '';
     list.innerHTML = '';
     return;
   }
 
-  urlInput.value = sub.httpsUrl || '';
-  if (sub.configured && sub.httpsUrl) {
+  lessonsInput.value = phoneCalendarFeedUrl(sub, 'lessons');
+  examsInput.value = phoneCalendarFeedUrl(sub, 'exams');
+  if (sub.configured && lessonsInput.value) {
     status.className = 'phone-calendar-status';
     status.textContent =
-      '獨立日曆 PassPlus · 建議深綠。iPhone 多數要自己揀顏色；feed 綠色畀 Android／部分日曆 App 用。';
+      '兩條私人日曆：PassPlus 導師堂（綠）同 PassPlus 考試（藍）。iPhone 多數要自己揀顏色。';
   } else {
     status.className = 'phone-calendar-status is-warn';
     status.textContent = phoneCalendarReasonMessage(sub.reason);
   }
 
-  const sampleOther = {
-    kind: 'other',
-    title: '工作會議（示範：其他日曆）',
-    when: '其他日曆 · 藍色',
-    location: '',
-    draft: false,
-  };
   const events = sub.preview ?? [];
   dateLabel.textContent = '即將課堂及考試';
-  const rows = events.length ? [sampleOther, ...events.slice(0, 5)] : [];
-  list.innerHTML = rows.length
-    ? rows
+  list.innerHTML = events.length
+    ? events
+        .slice(0, 8)
         .map((item) => {
-          const extra = item.kind === 'other' ? 'is-other' : item.draft ? 'is-draft' : '';
-          const subline = [item.location, item.kind === 'exam' ? '考試' : item.draft ? '草稿' : item.kind === 'other' ? '非 PassPlus' : '']
-            .filter(Boolean)
-            .join(' · ');
+          const examFeed = item.feed === 'exams' || item.kind === 'exam';
+          const extra = examFeed ? 'is-exam' : 'is-lesson';
+          const calendarName = examFeed ? 'PassPlus 考試 · 藍' : 'PassPlus 導師堂 · 綠';
+          const subline = [item.location, item.draft ? '草稿' : '', calendarName].filter(Boolean).join(' · ');
           return `<li class="phone-widget-item ${extra}">
             <span class="phone-widget-dot" aria-hidden="true"></span>
             <span>
@@ -2062,17 +2063,20 @@ $('[data-draft-reminders]').addEventListener('click', async () => {
     notice(error.message, true);
   }
 });
-$('[data-copy-calendar-url]')?.addEventListener('click', async () => {
-  const value = $('[data-phone-calendar-url]')?.value?.trim();
-  if (!value) return notice('尚未有訂閱連結。請先設定 OPS_CALENDAR_TOKEN。', true);
-  try {
-    await navigator.clipboard.writeText(value);
-    notice('已複製 PassPlus 日曆訂閱連結。');
-  } catch {
-    const input = $('[data-phone-calendar-url]');
-    input?.select();
-    notice('請手動複製連結。', true);
-  }
+$$('[data-copy-calendar-url]').forEach((button) => {
+  button.addEventListener('click', async () => {
+    const feedId = button.getAttribute('data-copy-calendar-url') || 'lessons';
+    const input = $(`[data-phone-calendar-url="${feedId}"]`);
+    const value = input?.value?.trim();
+    if (!value) return notice('尚未有訂閱連結。請先設定 OPS_CALENDAR_TOKEN。', true);
+    try {
+      await navigator.clipboard.writeText(value);
+      notice(feedId === 'exams' ? '已複製 PassPlus 考試日曆連結。' : '已複製 PassPlus 導師堂日曆連結。');
+    } catch {
+      input?.select();
+      notice('請手動複製連結。', true);
+    }
+  });
 });
 
 $('[data-token]').value = state.token;

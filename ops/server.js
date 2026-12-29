@@ -34,10 +34,13 @@ import {
 } from './lib/domain.js';
 import { buildAccountingReport } from './lib/accounting.js';
 import {
+  CALENDAR_FEEDS,
+  LESSON_CALENDAR,
   buildCalendarFeed,
   buildCalendarSubscription,
   calendarFeedConfigured,
   listUpcomingCalendarItems,
+  parseCalendarPath,
   requestOrigin,
 } from './lib/calendarFeed.js';
 import { buildDailyBrief, buildPilotMetrics } from './lib/scheduling.js';
@@ -218,11 +221,7 @@ function routeId(pathname, pattern) {
 }
 
 function calendarPathToken(pathname) {
-  const match = pathname.match(/^\/calendar\/([^/]+)$/);
-  if (!match) return null;
-  let token = decodeURIComponent(match[1]);
-  if (token.toLowerCase().endsWith('.ics')) token = token.slice(0, -4);
-  return token;
+  return parseCalendarPath(pathname);
 }
 
 function createEntity(input, required, extra = {}) {
@@ -275,15 +274,17 @@ export async function createOpsServer(options = {}) {
     throw new Error('OPS_ADMIN_TOKEN is required in production');
   }
 
-  function sendCalendarFeed(req, res, providedToken) {
+  function sendCalendarFeed(req, res, parsed) {
     const configured = calendarFeedConfigured(calendarToken, adminToken);
+    const providedToken = parsed?.token ?? '';
     if (!configured.ok || !providedToken || !secureEqual(providedToken, calendarToken)) {
       return json(res, 401, { error: 'Calendar secret required' });
     }
-    const body = buildCalendarFeed(store.snapshot());
+    const calendar = CALENDAR_FEEDS[parsed.feedId] ?? LESSON_CALENDAR;
+    const body = buildCalendarFeed(store.snapshot(), new Date(), calendar.id);
     res.writeHead(200, {
       'Content-Type': 'text/calendar; charset=utf-8',
-      'Content-Disposition': 'inline; filename="passplus.ics"',
+      'Content-Disposition': `inline; filename="${calendar.filename}"`,
       'Cache-Control': 'no-store, max-age=0',
       'X-Content-Type-Options': 'nosniff',
     });
@@ -300,9 +301,9 @@ export async function createOpsServer(options = {}) {
         return json(res, 200, { ok: true, service: 'passplus-ops' });
       }
 
-      const feedToken = calendarPathToken(pathname);
-      if (feedToken !== null && (req.method === 'GET' || req.method === 'HEAD')) {
-        return sendCalendarFeed(req, res, feedToken);
+      const parsedFeed = calendarPathToken(pathname);
+      if (parsedFeed && (req.method === 'GET' || req.method === 'HEAD')) {
+        return sendCalendarFeed(req, res, parsedFeed);
       }
 
       if (!pathname.startsWith('/api/')) {
@@ -324,6 +325,7 @@ export async function createOpsServer(options = {}) {
           ...subscription,
           preview: listUpcomingCalendarItems(store.snapshot()).map((item) => ({
             kind: item.kind,
+            feed: item.feed,
             title: item.title,
             when: item.previewWhen,
             location: item.location,
