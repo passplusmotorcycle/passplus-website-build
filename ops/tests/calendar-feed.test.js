@@ -10,6 +10,8 @@ import {
   CALENDAR_NAME,
   buildCalendarFeed,
   buildCalendarSubscription,
+  calendarExamTitle,
+  calendarLessonTitle,
   listUpcomingCalendarItems,
 } from '../lib/calendarFeed.js';
 import { createOpsServer } from '../server.js';
@@ -138,14 +140,56 @@ test('upcoming feed includes calendar lessons and exams, marks drafts, skips can
   t.after(() => rm(directory, { recursive: true, force: true }));
   const items = listUpcomingCalendarItems(store.snapshot(), NOW);
   const titles = items.map((item) => item.title);
-  assert.ok(titles.includes('陳同學 · 一對一考試導師堂'));
-  assert.ok(titles.includes('李同學 · 考試技巧練習'));
-  assert.ok(titles.includes('陳同學 · 考試當日車輛安排'));
-  assert.ok(titles.includes('【草稿】李同學 · 一對一考試導師堂'));
-  assert.ok(titles.includes('陳同學 · 考試（丙部）'));
+  assert.ok(titles.includes('PassPlus 導師堂 · 陳同學'));
+  assert.ok(titles.includes('PassPlus 考試技巧練習 · 李同學'));
+  assert.ok(titles.includes('PassPlus 考試當日車輛安排 · 陳同學'));
+  assert.ok(titles.includes('PassPlus 導師堂 · 【草稿】李同學'));
+  assert.ok(titles.includes('PassPlus 考試 · 陳同學（丙部）'));
   assert.equal(titles.some((title) => title.includes('模擬考試堂')), false);
   assert.equal(titles.some((title) => title.includes('乙部')), false);
+  assert.ok(titles.every((title) => title.startsWith('PassPlus ')));
+  assert.equal(titles.some((title) => title.startsWith('【草稿】')), false);
   assert.doesNotMatch(titles.join('\n'), /租車|自行|自練/);
+});
+
+test('phone calendar titles put PassPlus and the kind first', () => {
+  assert.equal(calendarLessonTitle({ lessonType: 'instructor', studentName: '陳同學' }), 'PassPlus 導師堂 · 陳同學');
+  assert.equal(calendarExamTitle({ studentName: '陳同學', part: '丙部' }), 'PassPlus 考試 · 陳同學（丙部）');
+  assert.equal(calendarExamTitle({ studentName: '陳同學' }), 'PassPlus 考試 · 陳同學');
+  assert.equal(
+    calendarLessonTitle({ lessonType: 'self_practice', studentName: '李同學' }),
+    'PassPlus 考試技巧練習 · 李同學'
+  );
+  assert.equal(
+    calendarLessonTitle({ lessonType: 'exam_rental', studentName: '王同學' }),
+    'PassPlus 考試當日車輛安排 · 王同學'
+  );
+  assert.equal(
+    calendarLessonTitle({ lessonType: 'mock_test', studentName: '陳同學' }),
+    'PassPlus 模擬考試堂 · 陳同學'
+  );
+  assert.equal(
+    calendarLessonTitle({ lessonType: 'consultation', studentName: '陳同學' }),
+    'PassPlus 考牌諮詢 · 陳同學'
+  );
+  assert.equal(
+    calendarLessonTitle({ lessonType: 'instructor', studentName: '李同學', draft: true }),
+    'PassPlus 導師堂 · 【草稿】李同學'
+  );
+  assert.equal(
+    calendarLessonTitle({ lessonType: 'package_instructor', studentName: '陳同學' }),
+    'PassPlus 導師堂 · 陳同學（套餐）'
+  );
+  assert.equal(
+    calendarLessonTitle({ lessonType: 'instructor_500', studentName: '陳同學' }),
+    'PassPlus 導師堂 · 陳同學（$500 內部）'
+  );
+  assert.equal(
+    calendarLessonTitle({ lessonType: 'grand_opening_special', studentName: '陳同學' }),
+    'PassPlus 導師堂 · 陳同學（新張特別）'
+  );
+  assert.doesNotMatch(calendarLessonTitle({ lessonType: 'package_instructor', studentName: '陳同學' }), /^PassPlus .*\$0/);
+  assert.ok(!calendarLessonTitle({ lessonType: 'instructor', studentName: '李同學', draft: true }).startsWith('【草稿】'));
 });
 
 test('ICS is a named PassPlus calendar in Hong Kong time with a suggested colour', async (t) => {
@@ -165,7 +209,11 @@ test('ICS is a named PassPlus calendar in Hong Kong time with a suggested colour
   assert.match(ics, /DTSTART;TZID=Asia\/Hong_Kong:20300103T080000/);
   assert.match(ics, /DTSTART;VALUE=DATE:20300105/);
   assert.match(ics, /STATUS:TENTATIVE/);
-  assert.match(ics, /【草稿】李同學/);
+  assert.match(ics, /SUMMARY:PassPlus 導師堂 · 【草稿】李同學/);
+  assert.match(ics, /SUMMARY:PassPlus 導師堂 · 陳同學/);
+  assert.ok(summaries(ics).every((title) => title.startsWith('PassPlus ')));
+  assert.equal(summaries(ics).some((title) => title.startsWith('【草稿】')), false);
+  assert.doesNotMatch(ics, /^SUMMARY:【草稿】/m);
   assert.doesNotMatch(ics, /租車|自行|自練/);
   assert.equal(summaries(ics).filter((title) => title.includes('模擬考試堂')).length, 0);
 });
@@ -213,7 +261,7 @@ test('ICS HTTP feed rejects a missing or wrong secret and does not accept the ad
   assert.match(noAuthNeeded.headers.get('content-type'), /text\/calendar/);
   const ics = await noAuthNeeded.text();
   assert.match(ics, /BEGIN:VCALENDAR/);
-  assert.match(ics, /陳同學 · 一對一考試導師堂/);
+  assert.match(ics, /PassPlus 導師堂 · 陳同學/);
   assert.doesNotMatch(ics, new RegExp(ADMIN_TOKEN));
 
   const gated = await fetch(`${base}/api/calendar-subscription`);
@@ -247,7 +295,7 @@ test('feed updates when a lesson is added, moved, or cancelled', async (t) => {
   assert.equal(created.status, 201);
   const lesson = (await created.json()).lesson;
   let ics = await (await fetch(`${base}/calendar/${CALENDAR_TOKEN}.ics`)).text();
-  assert.match(ics, /陳同學 · 新張特別導師堂/);
+  assert.match(ics, /PassPlus 導師堂 · 陳同學（新張特別）/);
   assert.match(ics, /DTSTART;TZID=Asia\/Hong_Kong:20300108T120000/);
   assert.match(ics, new RegExp(`UID:lesson-${lesson.id}@passplusmotorcyclehk.com`));
 
@@ -269,7 +317,7 @@ test('feed updates when a lesson is added, moved, or cancelled', async (t) => {
   });
   assert.equal(cancelled.status, 200);
   ics = await (await fetch(`${base}/calendar/${CALENDAR_TOKEN}.ics`)).text();
-  assert.doesNotMatch(ics, /新張特別導師堂/);
+  assert.doesNotMatch(ics, /新張特別/);
   assert.doesNotMatch(ics, new RegExp(`UID:lesson-${lesson.id}@passplusmotorcyclehk.com`));
 });
 
@@ -292,6 +340,6 @@ test('adding an exam appears on the same PassPlus calendar', async (t) => {
   });
   assert.equal(created.status, 201);
   const ics = await (await fetch(`${base}/calendar/${CALENDAR_TOKEN}.ics`)).text();
-  assert.match(ics, /李同學 · 考試（丙部）/);
+  assert.match(ics, /PassPlus 考試 · 李同學（丙部）/);
   assert.match(ics, /DTSTART;TZID=Asia\/Hong_Kong:20300109T093000/);
 });
