@@ -1054,6 +1054,18 @@ test('OPS dashboard dated alerts block is collapsible on mobile', async (t) => {
   assert.match(html, /data-dated-alerts-body/);
   assert.match(html, /data-direct-lesson-form/);
   assert.match(html, /直接新增已確認課堂/);
+  assert.match(html, /data-tab="phone-calendar"/);
+  assert.match(html, /手機日曆訂閱/);
+  assert.match(html, />PassPlus</);
+  assert.match(html, /加入訂閱日曆/);
+  assert.match(html, /揀綠色/);
+  assert.match(html, /data-copy-calendar-url/);
+  assert.match(html, /data-phone-preview-list/);
+  assert.match(js, /\/api\/calendar-subscription/);
+  assert.match(js, /OPS_CALENDAR_TOKEN/);
+  assert.match(js, /function activateTab/);
+  assert.match(css, /\.phone-widget-item\.is-other/);
+  assert.match(css, /\.phone-calendar-swatch/);
   assert.match(html, /data-student-edit-form/);
   assert.match(html, /data-student-edit-view/);
   assert.match(html, /data-student-list-view/);

@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow" />
     <title>PassPlus 營運控制台</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/styles.css?v=20261109-dated-alerts-collapse" />
+    <link rel="stylesheet" href="/styles.css?v=20261228-phone-calendar" />
   </head>
   <body>
     <header class="topbar">
@@ -103,6 +103,7 @@
       <nav class="tabs" aria-label="控制台分頁">
         <button class="is-active" data-tab="schedule">排堂草稿</button>
         <button data-tab="calendar">課堂日曆</button>
+        <button data-tab="phone-calendar">手機日曆</button>
         <button data-tab="approvals">待批准 <span data-pending-count>0</span></button>
         <button data-tab="students">學員</button>
         <button data-tab="brief">明日簡報</button>
@@ -228,6 +229,69 @@
           </div>
           <div data-selected-day-notices hidden></div>
           <div class="stack" data-selected-lessons aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="phone-calendar">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">PHONE HOME SCREEN</p>
+            <h2>手機日曆訂閱</h2>
+          </div>
+        </div>
+        <p class="footnote phone-calendar-lead">
+          PassPlus 會出一條私人訂閱日曆（ICS）。加一次入 iPhone／Android 日曆之後，主畫面日曆 widget
+          就可以睇即將課堂同考試，唔使打開 OPS 網頁。呢個係獨立日曆，名稱
+          <strong>PassPlus</strong>，方便同其他工作日曆分開顏色。
+        </p>
+        <div class="grid-two phone-calendar-layout">
+          <article class="card" data-phone-calendar-card>
+            <h2>訂閱連結</h2>
+            <p class="phone-calendar-name">
+              日曆名稱：<strong>PassPlus</strong>
+              <span class="phone-calendar-swatch" aria-hidden="true"></span>
+              建議顏色：深綠（PassPlus 綠）
+            </p>
+            <div data-phone-calendar-status></div>
+            <label>
+              私人訂閱網址（唔好轉發；唔係管理員 Token）
+              <input type="text" data-phone-calendar-url readonly spellcheck="false" />
+            </label>
+            <div class="actions">
+              <button type="button" data-copy-calendar-url>複製連結</button>
+            </div>
+            <ol class="phone-calendar-steps">
+              <li>
+                iPhone 開「日曆」→ 底部「日曆」→「加入日曆」→「加入訂閱日曆」→ 貼上連結 → 加入。名稱應顯示
+                <strong>PassPlus</strong>。
+              </li>
+              <li>
+                設顏色（iPhone 通常唔會跟 feed 入面嘅綠色，要自己揀；單堂顏色唔得）：底部「日曆」→ PassPlus 旁邊「i」→
+                揀綠色 → 完成。
+              </li>
+              <li>
+                主畫面長按空白 →「+」→ 搜「日曆」加入 widget。已剔選嘅日曆會一齊出現；PassPlus
+                用獨立顏色，同其他工作日曆一眼分開。
+              </li>
+              <li>Android：Google 日曆 →「+」→「透過網址加入」→ 貼連結。顏色喺該日曆設定改。</li>
+            </ol>
+            <p class="footnote">
+              課堂同考試放喺同一個 PassPlus 日曆。取消嘅課堂唔會出現；未批准草稿若出現會標「【草稿】」。時間係香港時間。
+            </p>
+          </article>
+          <article class="card phone-preview-card">
+            <h2>主畫面預覽</h2>
+            <p class="footnote">示範：PassPlus 綠 vs 其他工作日曆藍。真正 widget 以手機日曆 App 為準。</p>
+            <div class="phone-frame" aria-label="手機日曆 widget 預覽">
+              <div class="phone-widget">
+                <div class="phone-widget-head">
+                  <span class="phone-widget-cal">PassPlus</span>
+                  <strong data-phone-preview-date>即將</strong>
+                </div>
+                <ul class="phone-widget-list" data-phone-preview-list></ul>
+              </div>
+            </div>
+          </article>
         </div>
       </section>
 

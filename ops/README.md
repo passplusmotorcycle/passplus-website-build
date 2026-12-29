@@ -39,14 +39,23 @@ Open `http://localhost:8787`. Local development accepts an empty admin token. To
 security:
 
 ```bash
-OPS_ADMIN_TOKEN='replace-with-a-long-random-secret' npm run ops:start
+OPS_ADMIN_TOKEN='replace-with-a-long-random-secret' \
+OPS_CALENDAR_TOKEN='replace-with-a-different-long-random-secret' \
+npm run ops:start
 ```
 
-Enter the same token in the dashboard. It is held in browser `sessionStorage`, not persisted by the
-server.
+Enter the admin token in the dashboard. It is held in browser `localStorage` on that device for about
+180 days.
+
+The calendar subscription feed is a separate secret (`OPS_CALENDAR_TOKEN`). It must not be the admin
+token. Copy the HTTPS URL from the **手機日曆** tab and subscribe once in iPhone Calendar or Android
+calendar. The calendar name is `PassPlus` so it can have its own colour. iPhone typically ignores the
+feed colour and lets you pick green on the phone; per-event colours are not supported on iPhone.
 
 Data defaults to `ops/data/ops.json`. Override it with `OPS_DATA_FILE`. The file is written
 atomically and must be placed on encrypted persistent storage in production.
+Set `OPS_PUBLIC_URL` (for example `https://ops.passplusmotorcyclehk.com`) so the copied subscription
+link uses the public HTTPS origin.
 
 ## Cloud deployment
 
@@ -57,6 +66,8 @@ docker build -f ops/Dockerfile -t passplus-ops .
 docker run --rm -p 8787:8787 \
   -e NODE_ENV=production \
   -e OPS_ADMIN_TOKEN='replace-with-a-long-random-secret' \
+  -e OPS_CALENDAR_TOKEN='replace-with-a-different-long-random-secret' \
+  -e OPS_PUBLIC_URL='https://ops.passplusmotorcyclehk.com' \
   -e OPS_DATA_FILE=/data/ops.json \
   -v passplus-ops-data:/data \
   passplus-ops
@@ -69,10 +80,12 @@ instance.
 Required production controls:
 
 1. Set a long random `OPS_ADMIN_TOKEN`; production refuses to start without it.
-2. Restrict the ops hostname to staff (VPN, access proxy, or private network is preferred).
-3. Do not reuse the public website domain or GitHub Pages deployment.
-4. Collect only operationally necessary customer data and define a deletion schedule.
-5. Rotate the token and test restore from backup before live use.
+2. Set a different long random `OPS_CALENDAR_TOKEN` for the private ICS feed. Do not put the admin
+   token in the calendar URL. Treat the subscription URL as a secret (it contains student names and times).
+3. Restrict the ops hostname to staff (VPN, access proxy, or private network is preferred).
+4. Do not reuse the public website domain or GitHub Pages deployment.
+5. Collect only operationally necessary customer data and define a deletion schedule.
+6. Rotate the tokens and test restore from backup before live use.
 
 ## Approval workflow
 

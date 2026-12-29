@@ -45,6 +45,7 @@ const state = {
   calendarYear: null,
   calendarMonth: null,
   selectedDate: null,
+  calendarSubscription: null,
 };
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -1742,6 +1743,77 @@ function renderBrief() {
     .join('');
 }
 
+function phoneCalendarReasonMessage(reason) {
+  if (reason === 'reused_admin_token') {
+    return '請設定獨立嘅 OPS_CALENDAR_TOKEN，唔好同管理員 Token 用同一個。';
+  }
+  if (reason === 'missing') {
+    return '尚未設定 OPS_CALENDAR_TOKEN。設定後先會有訂閱連結；呢個密鑰只用於日曆，唔會用管理員 Token。';
+  }
+  return '日曆訂閱尚未可用。';
+}
+
+function renderPhoneCalendar() {
+  const urlInput = $('[data-phone-calendar-url]');
+  const status = $('[data-phone-calendar-status]');
+  const list = $('[data-phone-preview-list]');
+  const dateLabel = $('[data-phone-preview-date]');
+  if (!urlInput || !status || !list) return;
+
+  const sub = state.calendarSubscription;
+  if (!sub) {
+    status.className = 'phone-calendar-status is-warn';
+    status.textContent = '登入後先顯示訂閱連結。';
+    urlInput.value = '';
+    list.innerHTML = '';
+    return;
+  }
+
+  urlInput.value = sub.httpsUrl || '';
+  if (sub.configured && sub.httpsUrl) {
+    status.className = 'phone-calendar-status';
+    status.textContent =
+      '獨立日曆 PassPlus · 建議深綠。iPhone 多數要自己揀顏色；feed 綠色畀 Android／部分日曆 App 用。';
+  } else {
+    status.className = 'phone-calendar-status is-warn';
+    status.textContent = phoneCalendarReasonMessage(sub.reason);
+  }
+
+  const sampleOther = {
+    kind: 'other',
+    title: '工作會議（示範：其他日曆）',
+    when: '其他日曆 · 藍色',
+    location: '',
+    draft: false,
+  };
+  const events = sub.preview ?? [];
+  dateLabel.textContent = '即將課堂及考試';
+  const rows = events.length ? [sampleOther, ...events.slice(0, 5)] : [];
+  list.innerHTML = rows.length
+    ? rows
+        .map((item) => {
+          const extra = item.kind === 'other' ? 'is-other' : item.draft ? 'is-draft' : '';
+          const subline = [item.location, item.kind === 'exam' ? '考試' : item.draft ? '草稿' : item.kind === 'other' ? '非 PassPlus' : '']
+            .filter(Boolean)
+            .join(' · ');
+          return `<li class="phone-widget-item ${extra}">
+            <span class="phone-widget-dot" aria-hidden="true"></span>
+            <span>
+              <span class="phone-widget-when">${text(item.when)}</span>
+              <span class="phone-widget-title">${text(item.title)}</span>
+              ${subline ? `<span class="phone-widget-sub">${text(subline)}</span>` : ''}
+            </span>
+          </li>`;
+        })
+        .join('')
+    : '<li class="phone-widget-empty">未有即將課堂或考試。確認課堂或考試加入 OPS 之後，呢度同手機日曆會一齊更新。</li>';
+}
+
+async function loadPhoneCalendar() {
+  state.calendarSubscription = await api('/api/calendar-subscription');
+  renderPhoneCalendar();
+}
+
 function renderAgents() {
   const labels = {
     operations: '排堂及營運',
@@ -1774,6 +1846,7 @@ async function load() {
   renderAccounting();
   renderAgents();
   renderCalendar();
+  await loadPhoneCalendar();
 }
 
 function renderSession() {
@@ -1787,12 +1860,18 @@ function renderSession() {
   }
 }
 
+function activateTab(name) {
+  const tab = $(`[data-tab="${name}"]`);
+  if (!tab) return;
+  $$('[data-tab]').forEach((item) => item.classList.toggle('is-active', item === tab));
+  $$('[data-panel]').forEach((panel) =>
+    panel.classList.toggle('is-active', panel.dataset.panel === tab.dataset.tab)
+  );
+}
+
 $$('[data-tab]').forEach((tab) => {
   tab.addEventListener('click', () => {
-    $$('[data-tab]').forEach((item) => item.classList.toggle('is-active', item === tab));
-    $$('[data-panel]').forEach((panel) =>
-      panel.classList.toggle('is-active', panel.dataset.panel === tab.dataset.tab)
-    );
+    activateTab(tab.dataset.tab);
   });
 });
 
@@ -1833,6 +1912,8 @@ $('[data-logout]').addEventListener('click', () => {
   $('[data-today-day-notices]').replaceChildren();
   $('[data-selected-day-notices]').hidden = true;
   $('[data-selected-day-notices]').replaceChildren();
+  state.calendarSubscription = null;
+  renderPhoneCalendar();
   notice('已登出。下次要再輸入 Token。');
 });
 
@@ -1981,6 +2062,19 @@ $('[data-draft-reminders]').addEventListener('click', async () => {
     notice(error.message, true);
   }
 });
+$('[data-copy-calendar-url]')?.addEventListener('click', async () => {
+  const value = $('[data-phone-calendar-url]')?.value?.trim();
+  if (!value) return notice('尚未有訂閱連結。請先設定 OPS_CALENDAR_TOKEN。', true);
+  try {
+    await navigator.clipboard.writeText(value);
+    notice('已複製 PassPlus 日曆訂閱連結。');
+  } catch {
+    const input = $('[data-phone-calendar-url]');
+    input?.select();
+    notice('請手動複製連結。', true);
+  }
+});
+
 $('[data-token]').value = state.token;
 renderSession();
 bindDatedAlertsCollapse();
@@ -2001,7 +2095,12 @@ function defaultDateTimeLocal(daysAhead = 0, hour = 12) {
 $('[name="scheduledStart"]').value = defaultDateTimeLocal(0, 12);
 $('[name="preferredStart"]').value = defaultDateTimeLocal(1, 9);
 
-load().catch((error) => {
-  renderSession();
-  notice(error.message, true);
-});
+load()
+  .then(() => {
+    const tab = location.hash.replace(/^#/, '');
+    if (tab) activateTab(tab);
+  })
+  .catch((error) => {
+    renderSession();
+    notice(error.message, true);
+  });
