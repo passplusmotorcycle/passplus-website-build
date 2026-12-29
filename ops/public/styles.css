@@ -638,6 +638,21 @@ th, td { padding: 0.8rem; text-align: left; border-bottom: 1px solid var(--line)
 .calendar-lesson.is-cancelled { opacity: 0.58; border-left-color: var(--danger); text-decoration: line-through; }
 
 .phone-calendar-lead { margin: 0 0 1.1rem; max-width: 46rem; }
+.phone-calendar-feed {
+  margin: 0 0 1.15rem;
+  padding: 0.85rem 0.9rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: #fff;
+}
+.phone-calendar-feed textarea {
+  width: 100%;
+  min-height: 3.4rem;
+  resize: none;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  word-break: break-all;
+}
 .phone-calendar-name {
   display: flex;
   flex-wrap: wrap;
@@ -652,6 +667,10 @@ th, td { padding: 0.8rem; text-align: left; border-bottom: 1px solid var(--line)
   border-radius: 999px;
   background: var(--green);
   box-shadow: 0 0 0 2px var(--green-light);
+}
+.phone-calendar-swatch.is-exam {
+  background: #0a84ff;
+  box-shadow: 0 0 0 2px #d6e8ff;
 }
 .phone-calendar-steps {
   margin: 1rem 0 0;
@@ -717,6 +736,8 @@ th, td { padding: 0.8rem; text-align: left; border-bottom: 1px solid var(--line)
   border-radius: 99px;
   background: var(--green);
 }
+.phone-widget-item.is-lesson .phone-widget-dot { background: var(--green); }
+.phone-widget-item.is-exam .phone-widget-dot { background: #0a84ff; }
 .phone-widget-item.is-other .phone-widget-dot { background: #0a84ff; }
 .phone-widget-item.is-draft .phone-widget-dot { background: #c9a227; }
 .phone-widget-when {

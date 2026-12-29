@@ -1,9 +1,40 @@
-import { durationMinutesFor, hongKongDateKey, lessonTypes } from './domain.js';
+import {
+  durationMinutesFor,
+  hongKongDateKey,
+  isExamDayArrangementType,
+  lessonTypes,
+} from './domain.js';
 
-export const CALENDAR_NAME = 'PassPlus';
-export const CALENDAR_COLOR_HEX = '#166534';
-export const CALENDAR_COLOR_CSS = 'green';
-export const CALENDAR_COLOR_LABEL_ZH = '深綠（PassPlus 綠）';
+export const LESSON_CALENDAR = Object.freeze({
+  id: 'lessons',
+  name: 'PassPlus 導師堂',
+  colorHex: '#166534',
+  colorCss: 'green',
+  colorLabelZh: '綠色',
+  filename: 'passplus-lessons.ics',
+  pathSuffix: '',
+});
+
+export const EXAM_CALENDAR = Object.freeze({
+  id: 'exams',
+  name: 'PassPlus 考試',
+  colorHex: '#0A84FF',
+  colorCss: 'blue',
+  colorLabelZh: '藍色',
+  filename: 'passplus-exams.ics',
+  pathSuffix: '/exams',
+});
+
+export const CALENDAR_FEEDS = Object.freeze({
+  lessons: LESSON_CALENDAR,
+  exams: EXAM_CALENDAR,
+});
+
+/** Existing subscription URL serves this calendar (green lessons). */
+export const CALENDAR_NAME = LESSON_CALENDAR.name;
+export const CALENDAR_COLOR_HEX = LESSON_CALENDAR.colorHex;
+export const CALENDAR_COLOR_CSS = LESSON_CALENDAR.colorCss;
+export const CALENDAR_COLOR_LABEL_ZH = LESSON_CALENDAR.colorLabelZh;
 export const CALENDAR_PROD_ID = '-//PassPlus Motorcycle HK//OPS Calendar//ZH-HANT';
 export const MARKER_DURATION_MINUTES = 30;
 
@@ -82,6 +113,23 @@ export function calendarExamTitle({ studentName, part = '' }) {
   const who = studentName || '未命名學員';
   const examPart = String(part ?? '').trim();
   return `PassPlus 考試 · ${withDetail(who, examPart)}`;
+}
+
+export function calendarFeedIdForLessonType(lessonType) {
+  return isExamDayArrangementType(lessonType) ? EXAM_CALENDAR.id : LESSON_CALENDAR.id;
+}
+
+export function parseCalendarPath(pathname) {
+  const path = String(pathname ?? '');
+  const exams = path.match(/^\/calendar\/([^/]+)\/exams(?:\.ics)?$/i);
+  if (exams) {
+    return { token: decodeURIComponent(exams[1]), feedId: EXAM_CALENDAR.id };
+  }
+  const lessons = path.match(/^\/calendar\/([^/]+)$/);
+  if (!lessons) return null;
+  let token = decodeURIComponent(lessons[1]);
+  if (token.toLowerCase().endsWith('.ics')) token = token.slice(0, -4);
+  return { token, feedId: LESSON_CALENDAR.id };
 }
 
 function lessonDurationMinutes(lesson) {
@@ -251,6 +299,8 @@ export function listUpcomingCalendarItems(data, now = new Date()) {
     const location = locationLabel(data, lesson.locationId);
     items.push({
       kind: 'lesson',
+      feed: calendarFeedIdForLessonType(lesson.lessonType),
+      lessonType: lesson.lessonType,
       id: lesson.id,
       uid: `lesson-${lesson.id}@passplusmotorcyclehk.com`,
       title,
@@ -285,6 +335,7 @@ export function listUpcomingCalendarItems(data, now = new Date()) {
       : new Date(schedule.start.getTime() + MARKER_DURATION_MINUTES * 60_000);
     items.push({
       kind: 'exam',
+      feed: EXAM_CALENDAR.id,
       id: exam.id,
       uid: `exam-${exam.id}@passplusmotorcyclehk.com`,
       title,
@@ -335,20 +386,25 @@ function vevent(item) {
   return lines;
 }
 
-export function buildCalendarFeed(data, now = new Date()) {
-  const items = listUpcomingCalendarItems(data, now);
+export function itemsForCalendarFeed(data, feedId = LESSON_CALENDAR.id, now = new Date()) {
+  return listUpcomingCalendarItems(data, now).filter((item) => item.feed === feedId);
+}
+
+export function buildCalendarFeed(data, now = new Date(), feedId = LESSON_CALENDAR.id) {
+  const calendar = CALENDAR_FEEDS[feedId] ?? LESSON_CALENDAR;
+  const items = itemsForCalendarFeed(data, calendar.id, now);
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     `PRODID:${CALENDAR_PROD_ID}`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    `NAME:${CALENDAR_NAME}`,
-    `X-WR-CALNAME:${CALENDAR_NAME}`,
-    'X-WR-CALDESC:PassPlus 課堂及考試（獨立日曆，方便喺手機同其他工作日曆分開顏色）',
+    `NAME:${calendar.name}`,
+    `X-WR-CALNAME:${calendar.name}`,
+    `X-WR-CALDESC:${calendar.id === 'exams' ? 'PassPlus 考試同考試當日車輛安排（藍色）' : 'PassPlus 導師堂及其他課堂（綠色）'}`,
     'X-WR-TIMEZONE:Asia/Hong_Kong',
-    `COLOR:${CALENDAR_COLOR_CSS}`,
-    `X-APPLE-CALENDAR-COLOR:${CALENDAR_COLOR_HEX}`,
+    `COLOR:${calendar.colorCss}`,
+    `X-APPLE-CALENDAR-COLOR:${calendar.colorHex}`,
     'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
     'X-PUBLISHED-TTL:PT1H',
     'BEGIN:VTIMEZONE',
@@ -373,24 +429,46 @@ export function calendarFeedConfigured(calendarToken, adminToken = '') {
   return { ok: true, reason: null };
 }
 
+function feedUrls(base, calendarToken, calendar) {
+  if (!base || !calendarToken) return { httpsUrl: '', webcalUrl: '' };
+  const httpsUrl = `${base}/calendar/${encodeURIComponent(calendarToken)}${calendar.pathSuffix}.ics`;
+  return { httpsUrl, webcalUrl: httpsUrl.replace(/^https?:/i, 'webcal:') };
+}
+
+function subscriptionFeed(calendar, urls) {
+  return {
+    id: calendar.id,
+    calendarName: calendar.name,
+    suggestedColor: {
+      hex: calendar.colorHex,
+      css: calendar.colorCss,
+      labelZh: calendar.colorLabelZh,
+    },
+    httpsUrl: urls.httpsUrl,
+    webcalUrl: urls.webcalUrl,
+    existingSubscription: calendar.id === LESSON_CALENDAR.id,
+  };
+}
+
 export function buildCalendarSubscription({ calendarToken, adminToken, origin }) {
   const configured = calendarFeedConfigured(calendarToken, adminToken);
   const base = String(origin ?? '').replace(/\/$/, '');
-  const httpsUrl = configured.ok && base ? `${base}/calendar/${encodeURIComponent(calendarToken)}.ics` : '';
-  const webcalUrl = httpsUrl ? httpsUrl.replace(/^https?:/i, 'webcal:') : '';
+  const token = configured.ok ? calendarToken : '';
+  const lessons = subscriptionFeed(LESSON_CALENDAR, feedUrls(base, token, LESSON_CALENDAR));
+  const exams = subscriptionFeed(EXAM_CALENDAR, feedUrls(base, token, EXAM_CALENDAR));
   return {
     configured: configured.ok,
     reason: configured.reason,
-    calendarName: CALENDAR_NAME,
-    suggestedColor: {
-      hex: CALENDAR_COLOR_HEX,
-      css: CALENDAR_COLOR_CSS,
-      labelZh: CALENDAR_COLOR_LABEL_ZH,
-    },
-    httpsUrl,
-    webcalUrl,
+    calendarName: lessons.calendarName,
+    suggestedColor: lessons.suggestedColor,
+    httpsUrl: lessons.httpsUrl,
+    webcalUrl: lessons.webcalUrl,
+    lessons,
+    exams,
+    groupingNoteZh:
+      '綠色「PassPlus 導師堂」：導師堂、考試技巧練習、模擬考試堂、考牌諮詢、套餐／內部課堂、未批准課堂草稿。藍色「PassPlus 考試」：考試紀錄，同考試當日車輛安排。iPhone 一條訂閱得一個顏色，所以要兩條日曆。',
     iphoneHonoursFeedColor:
-      'iPhone 日曆會將 PassPlus 顯示成獨立訂閱日曆，方便揀自己嘅顏色。Feed 有帶建議綠色，部分 Android／第三方日曆會用；iPhone 通常忽略 feed 顏色，要喺手機自己揀。單堂／單場考試顏色 iPhone 不支援。',
+      'iPhone 通常忽略 feed 顏色，要自己揀：導師堂日曆揀綠色，考試日曆揀藍色。單堂顏色唔得。',
   };
 }
 
