@@ -117,32 +117,27 @@
         <p data-i18n="resourcesIndex.support"></p>
       </section>
 
-      <section class="resource-index" aria-label="Resources">
-        <article class="resource-card">
-          <a class="resource-card-media" href="./learner-riding-hours.html">
-            <img
-              data-lang-only="zh"
-              src="./resources/learner-riding-hours-zh.png"
-              alt="學禁時間資訊圖"
-              width="1653"
-              height="2339"
+      <section class="resource-toolbar" aria-label="Resource search">
+        <form class="resource-search" data-resource-search role="search">
+          <label class="resource-search-label" for="resource-q" data-i18n="resourcesIndex.searchLabel"></label>
+          <div class="resource-search-row">
+            <input
+              id="resource-q"
+              type="search"
+              name="q"
+              autocomplete="off"
+              enterkeyhint="search"
             />
-            <img
-              data-lang-only="en"
-              src="./resources/learner-riding-hours-en.png"
-              alt="Learner riding hours infographic"
-              width="1653"
-              height="2339"
-              hidden
-            />
-          </a>
-          <div class="resource-card-body">
-            <h2 data-i18n="resourcesIndex.hoursTitle"></h2>
-            <p data-i18n="resourcesIndex.hoursDesc"></p>
-            <a class="btn btn-navy" href="./learner-riding-hours.html" data-i18n="resourcesIndex.hoursCta"></a>
+            <button type="button" class="btn btn-ghost" data-resource-clear hidden data-i18n="resourcesIndex.searchClear">
+              清除
+            </button>
           </div>
-        </article>
+        </form>
+        <div class="resource-filters" data-resource-filters></div>
+        <p class="resource-status" data-resource-status hidden aria-live="polite"></p>
       </section>
+
+      <section class="resource-index" aria-label="Resources" data-resource-index></section>
     </main>
 
     <footer class="site-footer">
