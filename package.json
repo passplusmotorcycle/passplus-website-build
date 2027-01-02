@@ -10,7 +10,8 @@
     "ops:dev": "node --watch ops/server.js",
     "ops:start": "node ops/server.js",
     "ops:test": "node --test ops/tests/*.test.js",
-    "test": "npm run ops:test"
+    "test:site": "node --test src/resources.test.js",
+    "test": "npm run ops:test && npm run test:site"
   },
   "devDependencies": {
     "vite": "^8.2.1"

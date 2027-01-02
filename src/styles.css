@@ -1159,10 +1159,117 @@ html[data-lang='en'] [data-lang-only='zh'] {
   padding-bottom: 6.5rem;
 }
 
+.resource-toolbar {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 1.25rem 1.5rem;
+}
+
+.resource-search-label {
+  display: block;
+  margin: 0 0 0.45rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.resource-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.resource-search input[type='search'] {
+  flex: 1 1 16rem;
+  min-width: 0;
+  max-width: 32rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--navy);
+  padding: 0.8rem 1.05rem;
+  font: inherit;
+}
+
+.resource-search input[type='search']:focus {
+  outline: 3px solid var(--green-soft);
+  border-color: var(--green);
+}
+
+.resource-filters {
+  margin-top: 1.1rem;
+}
+
+.resource-filter-label {
+  margin: 0 0 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.resource-status {
+  margin: 0.85rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.resource-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0 0 1.1rem;
+}
+
+.resource-article-tags {
+  margin-top: 1.15rem;
+}
+
+.page-hero .resource-filter-label {
+  max-width: none;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.resource-article-tags .resource-tag-list {
+  margin-bottom: 0;
+}
+
+.resource-tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--navy);
+  border-radius: 999px;
+  padding: 0.28rem 0.75rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+a.resource-tag:hover,
+a.resource-tag:focus-visible {
+  border-color: var(--green);
+  color: var(--green-deep);
+  background: var(--green-soft);
+}
+
+a.resource-tag.is-active,
+a.resource-tag[aria-current='true'] {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green-deep);
+}
+
 .resource-index {
   max-width: var(--max);
   margin: 0 auto;
   padding: 0 1.25rem 5rem;
+  display: grid;
+  gap: 1.25rem;
 }
 
 .resource-card {

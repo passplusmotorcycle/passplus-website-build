@@ -2,6 +2,7 @@ import './styles.css';
 import { initAnalytics, track } from './analytics.js';
 import { dict } from './i18n.js';
 import { formatHkd, packageSaving, pricing } from './pricing.js';
+import { renderArticleTags, renderResources } from './resources.js';
 
 const PHONE = `tel:${pricing.phoneTel}`;
 const EMAIL = `mailto:${pricing.email}`;
@@ -138,6 +139,8 @@ function applyI18n(lang) {
   renderFaqs(lang);
   hydrateStaticPrices();
   renderCalculator(lang);
+  renderResources(lang);
+  renderArticleTags(lang);
   observeReveals();
 
   const td = document.querySelector('[data-td-link]');
